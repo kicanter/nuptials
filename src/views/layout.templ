@@ -1,0 +1,57 @@
+package views
+
+import "nuptials/src/content"
+
+type navLink struct {
+	Href  string
+	Label string
+}
+
+var navLinks = []navLink{
+	{"/", "Home"},
+	{"/schedule", "Schedule"},
+	{"/travel", "Travel"},
+	{"/registry", "Registry"},
+	{"/faq", "FAQ"},
+	{"/rsvp", "RSVP"},
+}
+
+func pageTitle(title string) string {
+	if title == "" {
+		return content.Details.Names()
+	}
+	return title + " · " + content.Details.Names()
+}
+
+func currentAttrs(path, href string) templ.Attributes {
+	if path == href {
+		return templ.Attributes{"aria-current": "page"}
+	}
+	return templ.Attributes{}
+}
+
+// Layout is the HTML shell for every full page. path marks the active nav link.
+templ Layout(title, path string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<meta name="robots" content="noindex"/>
+			<link rel="icon" type="image/svg+xml" href="/static/favicon.svg"/>
+			<link rel="stylesheet" href="/static/css/site.css"/>
+			<script src="/static/js/htmx.min.js" defer></script>
+			<title>{ pageTitle(title) }</title>
+		</head>
+		<body>
+			<nav class="nav">
+				for _, l := range navLinks {
+					<a href={ templ.URL(l.Href) } { currentAttrs(path, l.Href)... }>{ l.Label }</a>
+				}
+			</nav>
+			<main>
+				{ children... }
+			</main>
+		</body>
+	</html>
+}
