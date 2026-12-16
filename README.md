@@ -32,7 +32,14 @@ Generated `*_templ.go` files are gitignored; `make` targets regenerate them.
 
 ## Dev
 ```sh
-make dev     # live reload at http://127.0.0.1:7331
-make build   # bin/nuptials
-make vet
+make dev     # full site, live reload at http://127.0.0.1:7331
+make run     # full site at http://127.0.0.1:4321
+make splash  # production behavior: splash gate on, password "dev"
+make test
 ```
+
+## Splash gate
+On by default. Production shows "coming soon" until launch. Visitors with the
+password unlock the full site. Local `make dev`/`make run` set `GATE=off`.
+Generate a hash with `scripts/hash-password.sh`.
+Deploy and launch steps: `docs/deploy.md`.
