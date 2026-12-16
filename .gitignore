@@ -1,0 +1,12 @@
+# build output
+bin/
+*_templ.go
+*_templ.txt
+
+# runtime data
+data/
+
+.env
+.env.*
+!.env.example
+.DS_Store
