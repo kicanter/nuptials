@@ -1,0 +1,48 @@
+:root {
+    --bg: #fbf8f3;
+    --fg: #2b2b2b;
+    --muted: #7a7266;
+    --accent: #8a6f4d;
+    --max-w: 46rem;
+    --font-serif: "Cormorant Garamond", Georgia, serif;
+    --font-sans: system-ui, sans-serif;
+    color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    line-height: 1.6;
+}
+
+h1, h2, h3 { font-family: var(--font-serif); font-weight: 500; }
+a { color: var(--accent); }
+
+main {
+    max-width: var(--max-w);
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+}
+
+/* nav */
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 1.25rem;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+.nav a { color: var(--fg); text-decoration: none; }
+.nav a[aria-current="page"] { color: var(--accent); border-bottom: 1px solid currentColor; }
+
+/* home */
+.hero { text-align: center; padding-top: 4rem; }
+.hero h1 { font-size: clamp(2.5rem, 8vw, 4.5rem); margin: 0; }
+.hero .amp { color: var(--accent); }
