@@ -16,9 +16,12 @@ src/
   main.go              config, DB, http.Server, graceful shutdown
   content/             wedding.go (names, date, venue, events, registry: edit first)
     faq/               NN-slug.md, first line "# Question"
+  gate/                pre-launch splash + shared-password unlock
   server/              routes, handlers, middleware
   static/              css, js (htmx), favicon; embedded, served at /static/
   views/               *.templ components (layout + pages)
+scripts/
+  hash-password.sh     bcrypt hash for the splash password
 docs/deploy.md         homesrv deploy
 ```
 

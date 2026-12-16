@@ -10,22 +10,24 @@ import (
 	"github.com/a-h/templ"
 
 	"nuptials/src/content"
+	"nuptials/src/gate"
 	"nuptials/src/static"
 	"nuptials/src/views"
 )
 
 type Server struct {
-	db  *sql.DB
-	log *slog.Logger
-	faq []content.FAQ
+	db   *sql.DB
+	log  *slog.Logger
+	faq  []content.FAQ
+	gate *gate.Gate // nil means the full site is public
 }
 
-func New(db *sql.DB, log *slog.Logger) (*Server, error) {
+func New(db *sql.DB, log *slog.Logger, g *gate.Gate) (*Server, error) {
 	faq, err := content.LoadFAQ()
 	if err != nil {
 		return nil, err
 	}
-	return &Server{db: db, log: log, faq: faq}, nil
+	return &Server{db: db, log: log, faq: faq, gate: g}, nil
 }
 
 func (s *Server) Handler() http.Handler {
@@ -44,7 +46,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", s.health)
 	mux.Handle("/", templ.Handler(views.NotFound(), templ.WithStatus(http.StatusNotFound)))
 
-	return s.logRequests(secureHeaders(mux))
+	var h http.Handler = mux
+	if s.gate != nil {
+		h = s.gate.Wrap(h)
+	}
+	return s.logRequests(secureHeaders(h))
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {

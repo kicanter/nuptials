@@ -11,11 +11,13 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
 	_ "modernc.org/sqlite"
 
+	"nuptials/src/gate"
 	"nuptials/src/server"
 )
 
@@ -44,7 +46,20 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
-	srv, err := server.New(db, log)
+	// The splash gate is on unless explicitly disabled, so a misconfigured
+	// deploy stays hidden rather than going public. Set GATE=off at launch.
+	var g *gate.Gate
+	if env("GATE", "on") != "off" {
+		g, err = gate.New(secret("GATE_PASSWORD_HASH"), []byte(secret("GATE_SESSION_KEY")), log)
+		if err != nil {
+			return err
+		}
+		log.Info("splash gate on")
+	} else {
+		log.Info("splash gate off; full site is public")
+	}
+
+	srv, err := server.New(db, log, g)
 	if err != nil {
 		return err
 	}
@@ -78,6 +93,18 @@ func run(log *slog.Logger) error {
 		return httpSrv.Shutdown(shutdownCtx)
 	}
 	return nil
+}
+
+// secret reads KEY_FILE if set (e.g. a compose secret), else KEY.
+func secret(key string) string {
+	if path := os.Getenv(key + "_FILE"); path != "" {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return ""
+		}
+		return strings.TrimSpace(string(b))
+	}
+	return os.Getenv(key)
 }
 
 func env(key, fallback string) string {

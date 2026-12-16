@@ -46,3 +46,44 @@ main {
 .hero { text-align: center; padding-top: 4rem; }
 .hero h1 { font-size: clamp(2.5rem, 8vw, 4.5rem); margin: 0; }
 .hero .amp { color: var(--accent); }
+
+/* splash */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+.splash main {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5rem;
+    text-align: center;
+}
+.splash h1 {
+    font-size: clamp(2.5rem, 9vw, 5rem);
+    font-style: italic;
+    margin: 0;
+}
+.quatrefoil {
+    width: 0.7em;
+    height: 0.7em;
+    vertical-align: -0.05em;
+    color: var(--accent);
+}
+.splash form { display: flex; gap: 0.5rem; }
+.splash input, .splash button {
+    font: inherit;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--fg);
+}
+.splash button { cursor: pointer; border-color: var(--accent); color: var(--accent); }
+.splash-error { color: var(--accent); margin: -1.5rem 0 0; }

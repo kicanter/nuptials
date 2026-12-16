@@ -1,7 +1,13 @@
-.PHONY: dev generate build run vet fmt
+.PHONY: dev splash generate build run test vet fmt
 
-dev:          ## Live reload: regenerate templ, rebuild, and proxy on 127.0.0.1:7331
-	go tool templ generate --watch --proxy="http://127.0.0.1:4321" --open-browser=false --cmd="go run ./src"
+dev:          ## Full site, live reload at http://127.0.0.1:7331 (no splash)
+	GATE=off go tool templ generate --watch --proxy="http://127.0.0.1:4321" --open-browser=false --cmd="go run ./src"
+
+run: build    ## Full site at http://127.0.0.1:4321 (no splash)
+	GATE=off ./bin/nuptials
+
+splash: build ## Production behavior locally: splash gate on, password "dev"
+	GATE_PASSWORD_HASH='$$2a$$12$$4Fx6x9vN3aCu7IZHMojfs.SfSvFF8kYDJ6BwI0cj7RnmaK6Ae1NGC' ./bin/nuptials
 
 generate:     ## Compile .templ files to Go
 	go tool templ generate
@@ -9,8 +15,8 @@ generate:     ## Compile .templ files to Go
 build: generate
 	CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o bin/nuptials ./src
 
-run: build
-	./bin/nuptials
+test: generate
+	go test ./...
 
 vet: generate
 	go vet ./...
