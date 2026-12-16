@@ -1,0 +1,9 @@
+# Installed on homesrv by the deploy workflow: caddy-site install nuptials <this file>
+canter.wedding {
+	encode zstd gzip
+	reverse_proxy nuptials:4321
+}
+
+www.canter.wedding {
+	redir https://canter.wedding{uri} permanent
+}

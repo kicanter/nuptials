@@ -5,10 +5,10 @@ Self-hosted wedding site.
 ## Stack
 - **Go `net/http`**: routing, static files, server
 - **templ**: type-checked HTML components for pages and htmx fragments
-- **htmx 4.0.2**: vendored as `static/js/htmx.min.js`; partial page updates without a JS framework
+- **htmx 4.0.2**: vendored as `src/static/js/htmx.min.js`; partial page updates without a JS framework
 - **goldmark**: Markdown for FAQ answers
 - **SQLite** (`modernc.org/sqlite`, pure Go): guests and RSVPs
-- **Caddy** on homesrv proxies to the container (see `docs/deploy.md`)
+- **homesrv**: runs as its own Docker stack behind homesrv's Caddy (see `docs/deploy.md`)
 
 ## Layout
 ```
@@ -22,7 +22,12 @@ src/
   views/               *.templ components (layout + pages)
 scripts/
   hash-password.sh     bcrypt hash for the splash password
-docs/deploy.md         homesrv deploy
+compose.yaml           production stack on homesrv
+deploy/
+  nuptials.caddy       Caddy snippet (canter.wedding, www redirect)
+  setup.sh             one-time server setup (dirs, gate secrets)
+.github/workflows/     test, then deploy on push to main
+docs/deploy.md         homesrv deploy, launch, backups
 ```
 
 The SQLite DB lives in `data/` (or `DATABASE_PATH`), created on first run. It's

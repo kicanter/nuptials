@@ -1,0 +1,32 @@
+# Production stack on homesrv. The deploy workflow rsyncs this repo to
+# /opt/stacks/nuptials/src and runs `docker compose up -d --build` here.
+# Local development doesn't use this; run `make dev`.
+name: nuptials
+
+services:
+  nuptials:
+    build: .
+    image: nuptials:latest
+    container_name: nuptials # Caddy reaches it at nuptials:4321 over `edge`
+    restart: always
+    environment:
+      - GATE=on # splash gate; set to off at launch
+      - GATE_PASSWORD_HASH_FILE=/run/secrets/gate_password_hash
+      - GATE_SESSION_KEY_FILE=/run/secrets/gate_session_key
+    secrets:
+      - gate_password_hash
+      - gate_session_key
+    volumes:
+      - /opt/stacks/nuptials/data:/data # SQLite; back this up
+    networks:
+      - edge # no published ports; only Caddy talks to it
+
+secrets: # created once by deploy/setup.sh
+  gate_password_hash:
+    file: /opt/stacks/nuptials/secrets/gate_password_hash
+  gate_session_key:
+    file: /opt/stacks/nuptials/secrets/gate_session_key
+
+networks:
+  edge:
+    external: true # provided by homesrv

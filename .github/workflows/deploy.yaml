@@ -1,0 +1,67 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Vet and test
+        run: make vet test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-slim
+    environment:
+      name: Production
+      url: https://canter.wedding
+    env:
+      STACK_DIR: /opt/stacks/nuptials
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+          # Server host keys (ssh-keyscan output), so we only ever talk to the real server
+          KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          HOST: ${{ vars.SERVER_HOST }}
+          PORT: ${{ vars.SERVER_SSH_PORT }}
+          USER: ${{ secrets.SERVER_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host server
+            HostName $HOST
+            Port $PORT
+            User $USER
+            IdentityFile ~/.ssh/deploy_key
+            StrictHostKeyChecking yes
+          EOF
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts ~/.ssh/config
+
+      # Remote commands are single commands (no `cd ... &&`) so they work in
+      # any login shell, including Nushell.
+      - name: Sync source
+        run: |
+          rsync -az --delete --exclude=.git --exclude=bin --exclude=data \
+            ./ "server:$STACK_DIR/src/"
+
+      - name: Build and start
+        run: ssh server docker compose -f "$STACK_DIR/src/compose.yaml" up -d --build --remove-orphans
+
+      - name: Register Caddy site
+        run: ssh server caddy-site install nuptials "$STACK_DIR/src/deploy/nuptials.caddy"
