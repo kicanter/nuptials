@@ -5,7 +5,7 @@ like kicanter.dev and Forgejo. homesrv provides Caddy (TLS, routing), the
 `edge` network, and `caddy-site`; nothing in homesrv changes for this site.
 
 Until launch the splash gate is on: every page shows "coming soon" with a
-password field, and the right password unlocks the full site for 30 days.
+password field, and the right password unlocks the full site for 1 day.
 
 ## How a deploy works
 Pushing to `main` runs `.github/workflows/deploy.yaml`:

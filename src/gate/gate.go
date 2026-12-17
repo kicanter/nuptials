@@ -24,7 +24,7 @@ import (
 
 const (
 	cookieName = "nuptials_gate"
-	cookieTTL  = 30 * 24 * time.Hour
+	cookieTTL  = 24 * time.Hour
 	minKeyLen  = 32
 )
 
