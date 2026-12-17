@@ -29,10 +29,10 @@ On the server:
 1. **Server:** clone this repo anywhere and run `sudo deploy/setup.sh`. It
    creates the directories and secrets, and asks for the splash password
    (or a hash from `scripts/hash-password.sh` if `htpasswd` isn't installed).
-1. **DNS (Porkbun):** point `canter.wedding` at the server: an `ALIAS` to your
-   dynamic host (e.g. `home.kicanter.dev`), or add it to homesrv's `DDNS_HOSTS`
-   (enable Porkbun API access for the domain). `www.canter.wedding`: `CNAME` to
-   the same host.
+1. **DNS (Porkbun):** enable API access for `canter.wedding` and add it to
+   homesrv's `DDNS_HOSTS` so ddclient keeps its `A` record current (see
+   homesrv's README). Add a `CNAME` from `www.canter.wedding` to
+   `canter.wedding`.
 1. **GitHub repo settings → Secrets and variables → Actions:**
    - secrets: `SERVER_SSH_PRIVATE_KEY`, `SERVER_USER`, `SERVER_KNOWN_HOSTS`
      (same values as kicanter.dev)
