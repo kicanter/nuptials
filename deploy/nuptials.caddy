@@ -4,6 +4,6 @@ canter.wedding {
 	reverse_proxy nuptials:4321
 }
 
-www.canter.wedding {
+www.canter.wedding, wedding.kicanter.dev {
 	redir https://canter.wedding{uri} permanent
 }
