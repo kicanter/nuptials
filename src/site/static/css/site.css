@@ -1,0 +1,199 @@
+/* Fonts: Cormorant Garamond (display) and EB Garamond (text), both SIL OFL,
+   self-hosted as latin-subset variable fonts. */
+@font-face { font-family: "Cormorant"; src: url("/static/fonts/cormorant-garamond-normal.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Cormorant"; src: url("/static/fonts/cormorant-garamond-italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/static/fonts/eb-garamond-normal.woff2") format("woff2"); font-weight: 400 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "EB Garamond"; src: url("/static/fonts/eb-garamond-italic.woff2") format("woff2"); font-weight: 400 800; font-style: italic; font-display: swap; }
+
+/* Light and dark follow the visitor's system setting. Chocolate is the ink in
+   light mode and the paper in dark mode; the accent is for ornament and fills,
+   never body text, since pastels are too light to read as text on ivory. */
+:root {
+    color-scheme: light dark;
+    --paper: light-dark(#faf6f0, #251a15);
+    --ink: light-dark(#3e2a20, #f2e9dd);
+    --muted: light-dark(#86735f, #b7a593);
+    --line: light-dark(#e7dccd, #3d2e26);
+    --accent: light-dark(#a3c4e0, #aecbe3); /* powder blue */
+    --tint: color-mix(in oklab, var(--accent) 30%, var(--paper));
+    --button-bg: light-dark(#3e2a20, var(--accent));
+    --button-fg: light-dark(#faf6f0, #251a15);
+
+    --display: "Cormorant", "Cormorant Garamond", Georgia, serif;
+    --text: "EB Garamond", Garamond, Georgia, serif;
+    --measure: 40rem;
+}
+[data-accent="pink"] { --accent: light-dark(#e3b5bb, #ebc4c9); }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1.125rem/1.7 var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.15; margin: 0 0 .5em; text-wrap: balance; }
+h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); }
+h2 { font-size: clamp(1.9rem, 5vw, 2.6rem); }
+h3 { font-size: 1.45rem; }
+p { margin: 0 0 1em; text-wrap: pretty; }
+
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+.muted { color: var(--muted); }
+.amp { font-family: var(--display); font-style: italic; color: var(--accent); }
+.eyebrow {
+    font-variant-caps: all-small-caps;
+    letter-spacing: .22em;
+    font-size: 1rem;
+    color: var(--muted);
+    margin-bottom: .75rem;
+}
+.lede { font-size: 1.2rem; color: var(--muted); }
+
+/* nav */
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: .5rem 2rem;
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem;
+}
+.nav a { text-decoration: none; }
+.nav-home { font-family: var(--display); font-style: italic; font-size: 1.4rem; }
+.nav-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-variant-caps: all-small-caps; letter-spacing: .18em; }
+.nav-links a:hover, .nav-links a:focus-visible { color: var(--muted); }
+.nav-rsvp { border-bottom: 1px solid var(--accent); }
+
+main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
+
+/* hero */
+.hero { text-align: center; padding: clamp(2.5rem, 8vw, 5rem) 0 1rem; }
+.names {
+    font-family: var(--display);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(3.2rem, 12vw, 5.25rem);
+    line-height: 1;
+    letter-spacing: -.01em;
+    margin: 0 0 1.25rem;
+}
+.hero-meta { font-variant-caps: all-small-caps; letter-spacing: .2em; font-size: 1.15rem; }
+.dot { color: var(--accent); padding: 0 .4em; }
+.hero .photo { width: min(100%, 22rem); margin: 2.5rem auto; aspect-ratio: 4 / 5; }
+
+/* photos: placeholders until real ones go in */
+.photo {
+    display: grid;
+    place-items: center;
+    margin: 0;
+    background: var(--tint);
+    border-radius: .35rem;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+}
+.photo span { font-variant-caps: all-small-caps; letter-spacing: .25em; color: var(--muted); }
+.photo img { width: 100%; height: 100%; object-fit: cover; }
+.photo-arch { border-radius: 50vmax 50vmax .35rem .35rem; }
+.gallery {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    align-items: end;
+    gap: clamp(.5rem, 2vw, 1rem);
+    margin: 4rem 0;
+}
+
+/* buttons */
+.button {
+    display: inline-block;
+    padding: .7rem 1.9rem;
+    border: 1px solid var(--button-bg);
+    border-radius: 999px;
+    background: var(--button-bg);
+    color: var(--button-fg);
+    font: inherit;
+    font-variant-caps: all-small-caps;
+    letter-spacing: .2em;
+    text-decoration: none;
+    cursor: pointer;
+    transition: opacity .2s;
+}
+.button:hover { opacity: .85; }
+.button-quiet { background: transparent; color: var(--ink); border-color: var(--accent); }
+
+/* sections */
+.section { padding: 3.5rem 0; text-align: center; }
+.page { padding-top: clamp(2.5rem, 8vw, 5rem); min-height: 60vh; }
+.divider { text-align: center; color: var(--accent); display: flex; align-items: center; gap: 1rem; }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.quatrefoil { width: .8rem; height: .8rem; vertical-align: middle; color: var(--accent); }
+.names .quatrefoil { width: .35em; height: .35em; vertical-align: .05em; }
+
+.events { list-style: none; padding: 0; margin: 2.5rem 0 0; display: grid; gap: 2rem; }
+.events h3 { margin-bottom: .15em; }
+.events p { margin-bottom: .25em; }
+.event-time { font-variant-caps: all-small-caps; letter-spacing: .2em; color: var(--muted); }
+
+.notes { display: grid; gap: 2rem; margin-top: 2rem; }
+@media (min-width: 40rem) { .notes { grid-template-columns: 1fr 1fr; text-align: left; } }
+
+.faq { text-align: left; margin-top: 2rem; border-top: 1px solid var(--line); }
+.faq details { border-bottom: 1px solid var(--line); padding: 1rem 0; }
+.faq summary {
+    font-family: var(--display);
+    font-size: 1.35rem;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--accent); transition: transform .2s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { margin: .75rem 0 0; color: var(--muted); }
+
+.section-rsvp { padding-bottom: 5rem; }
+.card { margin-top: 2rem; padding: 2rem; background: var(--tint); border-radius: .5rem; }
+
+.footer { text-align: center; padding: 3rem 1.5rem 4rem; color: var(--muted); border-top: 1px solid var(--line); max-width: 64rem; margin: 0 auto; }
+.footer p { margin: .5rem 0 0; font-variant-caps: all-small-caps; letter-spacing: .22em; }
+
+/* Sections ease in as they scroll into view, in browsers with scroll-driven
+   animations. Others just show them. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+        .section, .gallery {
+            animation: rise linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 40%;
+        }
+    }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
+
+/* splash */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.splash main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.5rem; text-align: center; }
+.splash form { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: center; }
+.splash input {
+    font: inherit;
+    padding: .6rem 1.1rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+}
+.splash-error { color: var(--muted); font-style: italic; margin: -1.5rem 0 0; }

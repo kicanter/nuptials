@@ -16,8 +16,6 @@ services:
     secrets:
       - gate_password_hash
       - gate_session_key
-    volumes:
-      - /opt/stacks/nuptials/data:/data # SQLite; back this up
     networks:
       - edge # no published ports; only Caddy talks to it
 

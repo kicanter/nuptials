@@ -1,7 +1,5 @@
 # build output
 bin/
-*_templ.go
-*_templ.txt
 
 # runtime data
 data/
@@ -10,3 +8,6 @@ data/
 .env.*
 !.env.example
 .DS_Store
+
+# local planning notes
+PLAN.md

@@ -20,7 +20,6 @@ On the server:
 ```
 /opt/stacks/nuptials/
   src/       this repo (replaced on every deploy)
-  data/      SQLite (kept across deploys; back it up)
   secrets/   gate_password_hash, gate_session_key
 ```
 
@@ -61,8 +60,8 @@ key the same way logs everyone out.
 Set `GATE=off` in `compose.yaml` and push. No other changes.
 
 ## Backups
-Everything stateful is in `/opt/stacks/nuptials/data`. Copy it offsite
-regularly (e.g. `sqlite3 nuptials.db ".backup ..."` or Litestream) before real
+Nothing is stateful yet. Online RSVP will add a SQLite database under
+`/opt/stacks/nuptials/data`; back that up offsite (e.g. Litestream) before real
 RSVPs arrive.
 
 ## Before real guest data

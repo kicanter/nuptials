@@ -2,4 +2,3 @@
 !go.mod
 !go.sum
 !src
-**/*_templ.go

@@ -1,24 +1,20 @@
-// nuptials serves the wedding site: pages, htmx fragments, and static
-// assets from a single binary.
+// nuptials serves the wedding site from a single binary: pages, static files,
+// and the pre-launch splash gate.
 package main
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
 
-	_ "modernc.org/sqlite"
-
 	"nuptials/src/gate"
-	"nuptials/src/server"
+	"nuptials/src/site"
 )
 
 func main() {
@@ -32,41 +28,29 @@ func main() {
 func run(log *slog.Logger) error {
 	// Loopback by default; the container sets ADDR=0.0.0.0:4321 on the private Docker network only.
 	addr := env("ADDR", "127.0.0.1:4321")
-	dbPath := env("DATABASE_PATH", "./data/nuptials.db")
 
-	if err := os.MkdirAll(filepath.Dir(dbPath), 0o750); err != nil {
-		return err
-	}
-	db, err := sql.Open("sqlite", "file:"+dbPath+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
-	if err != nil {
-		return err
-	}
-	defer db.Close()
-	if err := db.Ping(); err != nil {
+	s := site.New(log, env("DEV", "") != "")
+	if err := s.Check(); err != nil {
 		return err
 	}
 
 	// The splash gate is on unless explicitly disabled, so a misconfigured
 	// deploy stays hidden rather than going public. Set GATE=off at launch.
-	var g *gate.Gate
+	var wrap site.Wrapper
 	if env("GATE", "on") != "off" {
-		g, err = gate.New(secret("GATE_PASSWORD_HASH"), []byte(secret("GATE_SESSION_KEY")), log)
+		g, err := gate.New(secret("GATE_PASSWORD_HASH"), []byte(secret("GATE_SESSION_KEY")), log, s.Splash)
 		if err != nil {
 			return err
 		}
+		wrap = g
 		log.Info("splash gate on")
 	} else {
 		log.Info("splash gate off; full site is public")
 	}
 
-	srv, err := server.New(db, log, g)
-	if err != nil {
-		return err
-	}
-
 	httpSrv := &http.Server{
 		Addr:              addr,
-		Handler:           srv.Handler(),
+		Handler:           s.Handler(wrap),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

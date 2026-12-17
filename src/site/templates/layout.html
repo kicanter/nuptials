@@ -1,0 +1,40 @@
+{{define "head"}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="preload" href="/static/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/eb-garamond-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/site.css">
+{{end}}
+
+
+{{define "quatrefoil"}}<svg class="quatrefoil" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><g fill="currentColor"><circle cy="-.9" r=".9"/><circle cx=".9" r=".9"/><circle cy=".9" r=".9"/><circle cx="-.9" r=".9"/></g></svg>{{end}}
+
+{{define "divider"}}<div class="divider" aria-hidden="true">{{template "quatrefoil"}}</div>{{end}}
+
+{{define "layout"}}<!doctype html>
+<html lang="en" data-accent="{{.Accent}}">
+<head>
+{{template "head"}}
+<title>{{block "title" .}}{{.W.Names}}{{end}}</title>
+</head>
+<body>
+<nav class="nav" aria-label="Sections">
+	<a class="nav-home" href="/">{{index .W.Couple 0}} <span class="amp">&amp;</span> {{index .W.Couple 1}}</a>
+	<div class="nav-links">
+		{{range .Sections}}<a href="/#{{.ID}}">{{.Label}}</a>{{end}}
+		<a class="nav-rsvp" href="/rsvp">RSVP</a>
+	</div>
+</nav>
+<main>
+{{template "content" .}}
+</main>
+<footer class="footer">
+	{{template "quatrefoil"}}
+	<p>{{.W.Names}} {{.W.Surname}}</p>
+</footer>
+</body>
+</html>
+{{end}}

@@ -16,10 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/a-h/templ"
 	"golang.org/x/crypto/bcrypt"
-
-	"nuptials/src/views"
 )
 
 const (
@@ -28,25 +25,28 @@ const (
 	minKeyLen  = 32
 )
 
-// Paths the splash page itself needs; everything else is gated.
-var public = map[string]bool{
-	"/healthz":             true,
-	"/static/css/site.css": true,
-	"/static/favicon.svg":  true,
-	"/static/favicon.ico":  true,
+// What the splash page itself needs; everything else is gated.
+func public(path string) bool {
+	return path == "/healthz" || path == "/static/favicon.svg" ||
+		path == "/static/css/site.css" || strings.HasPrefix(path, "/static/fonts/")
 }
+
+// SplashFunc renders the splash page with the given status, the path to
+// return to after unlocking, and an error message (empty for none).
+type SplashFunc func(w http.ResponseWriter, r *http.Request, status int, next, msg string)
 
 type Gate struct {
 	hash    []byte
 	key     []byte
 	limiter *limiter
 	log     *slog.Logger
+	splash  SplashFunc
 }
 
 // New returns a gate checking passwords against bcrypt passwordHash and
 // signing cookies with sessionKey. An empty sessionKey gets a random one,
 // which logs everyone out on restart.
-func New(passwordHash string, sessionKey []byte, log *slog.Logger) (*Gate, error) {
+func New(passwordHash string, sessionKey []byte, log *slog.Logger, splash SplashFunc) (*Gate, error) {
 	if passwordHash == "" {
 		return nil, errors.New("gate is on but GATE_PASSWORD_HASH is not set (generate with scripts/hash-password.sh, or set GATE=off)")
 	}
@@ -66,6 +66,7 @@ func New(passwordHash string, sessionKey []byte, log *slog.Logger) (*Gate, error
 		key:     sessionKey,
 		limiter: newLimiter(10, 10*time.Minute),
 		log:     log,
+		splash:  splash,
 	}, nil
 }
 
@@ -75,7 +76,7 @@ func (g *Gate) Wrap(next http.Handler) http.Handler {
 		switch {
 		case r.URL.Path == "/unlock" && r.Method == http.MethodPost:
 			g.unlock(w, r)
-		case public[r.URL.Path] || g.unlocked(r):
+		case public(r.URL.Path) || g.unlocked(r):
 			next.ServeHTTP(w, r)
 		default:
 			g.splash(w, r, http.StatusUnauthorized, r.URL.RequestURI(), "")
@@ -107,11 +108,6 @@ func (g *Gate) unlock(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 	})
 	http.Redirect(w, r, next, http.StatusSeeOther)
-}
-
-func (g *Gate) splash(w http.ResponseWriter, r *http.Request, status int, next, msg string) {
-	w.Header().Set("Cache-Control", "no-store")
-	templ.Handler(views.Splash(next, msg), templ.WithStatus(status)).ServeHTTP(w, r)
 }
 
 // Cookie value: <unix expiry>.<base64 HMAC-SHA256(key, expiry)>

@@ -1,0 +1,13 @@
+{{define "title"}}RSVP · {{.W.Names}}{{end}}
+
+{{define "content"}}
+<section class="section page">
+	<p class="eyebrow">RSVP</p>
+	<h1>Will you join us?</h1>
+	<p class="lede">{{with date .W.RSVPBy}}Kindly reply by {{.}}.{{else}}RSVP opens once invitations go out.{{end}}</p>
+	<div class="card">
+		<p>Find your invitation by name, then let us know who's coming, meal choices, and any dietary needs.</p>
+		<p class="muted">Coming soon.</p>
+	</div>
+</section>
+{{end}}

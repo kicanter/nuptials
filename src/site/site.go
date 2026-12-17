@@ -1,0 +1,193 @@
+// Package site serves the wedding site: one home page with every section,
+// an RSVP page, and the embedded static files.
+package site
+
+import (
+	"bytes"
+	"embed"
+	"html/template"
+	"io/fs"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+)
+
+//go:embed templates static
+var embedded embed.FS
+
+// Sections of the home page. /<id> redirects to /#<id>, so each one has a short
+// URL to share.
+type section struct{ ID, Label string }
+
+var sections = []section{
+	{"schedule", "The Day"},
+	{"travel", "Travel"},
+	{"faq", "FAQ"},
+	{"registry", "Registry"},
+}
+
+type Site struct {
+	log *slog.Logger
+	fs  fs.FS
+	dev bool // read templates and static files from disk on every request
+}
+
+// New serves from the embedded files, or from src/site on disk when dev is set
+// so template and CSS edits show up on refresh.
+func New(log *slog.Logger, dev bool) *Site {
+	var fsys fs.FS = embedded
+	if dev {
+		fsys = os.DirFS("src/site")
+	}
+	return &Site{log: log, fs: fsys, dev: dev}
+}
+
+// Wrapper guards the routes, e.g. the pre-launch gate. nil means none.
+type Wrapper interface {
+	Wrap(http.Handler) http.Handler
+}
+
+func (s *Site) Handler(gate Wrapper) http.Handler {
+	mux := http.NewServeMux()
+
+	static, _ := fs.Sub(s.fs, "static")
+	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+
+	mux.HandleFunc("GET /{$}", s.page("home", http.StatusOK))
+	mux.HandleFunc("GET /rsvp", s.page("rsvp", http.StatusOK))
+	for _, sec := range sections {
+		mux.Handle("GET /"+sec.ID, http.RedirectHandler("/#"+sec.ID, http.StatusFound))
+	}
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
+	mux.HandleFunc("/", s.page("notfound", http.StatusNotFound))
+
+	var h http.Handler = mux
+	if gate != nil {
+		h = gate.Wrap(h)
+	}
+	return s.logRequests(secureHeaders(h))
+}
+
+type pageData struct {
+	W        Wedding
+	Sections []section
+	Accent   string
+	Next     string // splash: where to go after unlocking
+	Error    string // splash
+}
+
+func (s *Site) data(r *http.Request) pageData {
+	d := pageData{W: Details, Sections: sections, Accent: Details.Accent}
+	// Preview the other accent locally with ?accent=pink.
+	if s.dev && r != nil {
+		if a := r.URL.Query().Get("accent"); a != "" {
+			d.Accent = a
+		}
+	}
+	return d
+}
+
+func (s *Site) page(name string, status int) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		s.render(w, status, name, "layout", s.data(r))
+	}
+}
+
+// Splash renders the pre-launch page; the gate calls it.
+func (s *Site) Splash(w http.ResponseWriter, r *http.Request, status int, next, msg string) {
+	d := s.data(r)
+	d.Next, d.Error = next, msg
+	w.Header().Set("Cache-Control", "no-store")
+	s.render(w, status, "splash", "splash", d)
+}
+
+var funcs = template.FuncMap{
+	"date": func(t time.Time) string {
+		if t.IsZero() {
+			return ""
+		}
+		return t.Format("Monday, January 2, 2006")
+	},
+	"time": func(t time.Time) string {
+		if t.IsZero() {
+			return ""
+		}
+		return t.Format("3:04 PM")
+	},
+}
+
+var cache = map[string]*template.Template{}
+
+// render executes entry from templates/layout.html plus templates/<name>.html.
+// Templates are parsed once, or on every request in dev.
+func (s *Site) render(w http.ResponseWriter, status int, name, entry string, d pageData) {
+	t, ok := cache[name]
+	if !ok || s.dev {
+		var err error
+		t, err = template.New("").Funcs(funcs).ParseFS(s.fs, "templates/layout.html", "templates/"+name+".html")
+		if err != nil {
+			s.fail(w, err)
+			return
+		}
+		if !s.dev {
+			cache[name] = t
+		}
+	}
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, entry, d); err != nil {
+		s.fail(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	buf.WriteTo(w)
+}
+
+func (s *Site) fail(w http.ResponseWriter, err error) {
+	s.log.Error("render", "err", err)
+	http.Error(w, "Something went wrong.", http.StatusInternalServerError)
+}
+
+// Parse every page at startup so a broken template fails the deploy, not a
+// visitor. Also fills the cache before requests arrive, so it's never written
+// concurrently.
+func (s *Site) Check() error {
+	for _, name := range []string{"home", "rsvp", "notfound", "splash"} {
+		t, err := template.New("").Funcs(funcs).ParseFS(s.fs, "templates/layout.html", "templates/"+name+".html")
+		if err != nil {
+			return err
+		}
+		cache[name] = t
+	}
+	return nil
+}
+
+func secureHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("X-Frame-Options", "DENY")
+		next.ServeHTTP(w, r)
+	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func (s *Site) logRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(rec, r)
+		s.log.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status, "dur", time.Since(start))
+	})
+}

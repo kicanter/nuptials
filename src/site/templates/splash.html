@@ -1,0 +1,20 @@
+{{define "splash"}}<!doctype html>
+<html lang="en" data-accent="{{.Accent}}">
+<head>
+{{template "head"}}
+<title>Coming soon</title>
+</head>
+<body class="splash">
+<main>
+	<h1 class="names">coming soon {{template "quatrefoil"}}</h1>
+	<form method="post" action="/unlock">
+		<input type="hidden" name="next" value="{{.Next}}">
+		<label for="password" class="visually-hidden">Password</label>
+		<input id="password" name="password" type="password" placeholder="password" autocomplete="current-password" required>
+		<button class="button" type="submit">Enter</button>
+	</form>
+	{{with .Error}}<p class="splash-error" role="alert">{{.}}</p>{{end}}
+</main>
+</body>
+</html>
+{{end}}

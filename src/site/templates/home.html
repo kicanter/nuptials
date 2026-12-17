@@ -1,0 +1,74 @@
+{{define "content"}}
+<header class="hero">
+	<p class="eyebrow">Join us to celebrate</p>
+	<h1 class="names">{{index .W.Couple 0}} <span class="amp">&amp;</span> {{index .W.Couple 1}}</h1>
+	<p class="hero-meta">
+		{{with date .W.Date}}{{.}}{{else}}Date to come{{end}}
+		<span class="dot" aria-hidden="true">·</span>
+		{{with .W.Place}}{{.}}{{else}}Place to come{{end}}
+	</p>
+	<figure class="photo photo-arch" aria-label="Photo of Kieran and Larissa (placeholder)"><span>Photo</span></figure>
+	<a class="button" href="/rsvp">RSVP{{with date .W.RSVPBy}} by {{.}}{{end}}</a>
+</header>
+
+{{template "divider"}}
+
+<section id="schedule" class="section">
+	<p class="eyebrow">The Day</p>
+	<h2>{{with date .W.Date}}{{.}}{{else}}Date to come{{end}}</h2>
+	<p class="lede">{{.W.Venue.Name}}{{with .W.Venue.Address}}<br>{{.}}{{end}}{{with .W.Venue.MapURL}}<br><a href="{{.}}" rel="noopener">Open in Maps</a>{{end}}</p>
+	<ol class="events">
+		{{range .W.Events}}
+		<li>
+			<p class="event-time">{{with time .Start}}{{.}}{{else}}Time to come{{end}}</p>
+			<h3>{{.Title}}</h3>
+			<p class="muted">{{.Location}}{{with .Attire}} · {{.}}{{end}}</p>
+			{{with .Notes}}<p>{{.}}</p>{{end}}
+		</li>
+		{{end}}
+	</ol>
+</section>
+
+<div class="gallery" aria-label="Photos (placeholders)">
+	<figure class="photo"><span>Photo</span></figure>
+	<figure class="photo photo-arch"><span>Photo</span></figure>
+	<figure class="photo"><span>Photo</span></figure>
+</div>
+
+<section id="travel" class="section">
+	<p class="eyebrow">Travel</p>
+	<h2>Getting there &amp; staying</h2>
+	<div class="notes">
+		{{range .W.Stay}}<div><h3>{{.Title}}</h3><p>{{.Body}}</p></div>{{end}}
+	</div>
+</section>
+
+{{template "divider"}}
+
+<section id="faq" class="section">
+	<p class="eyebrow">FAQ</p>
+	<h2>Good to know</h2>
+	<div class="faq">
+		{{range .W.FAQ}}
+		<details>
+			<summary>{{.Title}}</summary>
+			<p>{{.Body}}</p>
+		</details>
+		{{end}}
+	</div>
+</section>
+
+{{template "divider"}}
+
+<section id="registry" class="section">
+	<p class="eyebrow">Registry</p>
+	<h2>Your presence is the gift</h2>
+	<p class="lede">If you'd like to give something more, our registry lives here.</p>
+	<p>{{range .W.Registry}}{{if .URL}}<a class="button button-quiet" href="{{.URL}}" rel="noopener">{{.Name}}</a>{{else}}<span class="muted">{{.Name}}</span>{{end}} {{end}}</p>
+</section>
+
+<section class="section section-rsvp">
+	<h2>Will you join us?</h2>
+	<a class="button" href="/rsvp">RSVP</a>
+</section>
+{{end}}

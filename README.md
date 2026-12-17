@@ -3,23 +3,22 @@
 Self-hosted wedding site.
 
 ## Stack
-- **Go `net/http`**: routing, static files, server
-- **templ**: type-checked HTML components for pages and htmx fragments
-- **htmx 4.0.2**: vendored as `src/static/js/htmx.min.js`; partial page updates without a JS framework
-- **goldmark**: Markdown for FAQ answers
-- **SQLite** (`modernc.org/sqlite`, pure Go): guests and RSVPs
+- **Go standard library**: `net/http`, `html/template`, `embed`. The only
+  dependency is `golang.org/x/crypto` (bcrypt, for the splash password).
+- **No JavaScript.** Light and dark mode follow the system setting via CSS.
+- **Fonts**: Cormorant Garamond and EB Garamond (SIL OFL), self-hosted.
 - **homesrv**: runs as its own Docker stack behind homesrv's Caddy (see `docs/deploy.md`)
 
 ## Layout
 ```
 src/
-  main.go              config, DB, http.Server, graceful shutdown
-  content/             wedding.go (names, date, venue, events, registry: edit first)
-    faq/               NN-slug.md, first line "# Question"
+  main.go              config, gate, http.Server, graceful shutdown
   gate/                pre-launch splash + shared-password unlock
-  server/              routes, handlers, middleware
-  static/              css, js (htmx), favicon; embedded, served at /static/
-  views/               *.templ components (layout + pages)
+  site/
+    wedding.go         names, date, venue, events, travel, FAQ, registry, accent: edit here
+    site.go            routes, rendering, middleware
+    templates/         layout.html, home.html (every section), rsvp, notfound, splash
+    static/            css, fonts, favicon; embedded, served at /static/
 scripts/
   hash-password.sh     bcrypt hash for the splash password
 compose.yaml           production stack on homesrv
@@ -27,17 +26,17 @@ deploy/
   nuptials.caddy       Caddy snippet (canter.wedding, www redirect)
   setup.sh             one-time server setup (dirs, gate secrets)
 .github/workflows/     test, then deploy on push to main
-docs/deploy.md         homesrv deploy, launch, backups
+docs/deploy.md         homesrv deploy and launch
 ```
 
-The SQLite DB lives in `data/` (or `DATABASE_PATH`), created on first run. It's
-gitignored and never committed: it holds guest data and lives on the server.
-
-Generated `*_templ.go` files are gitignored; `make` targets regenerate them.
+The home page holds every section. `/schedule`, `/travel`, `/faq` and
+`/registry` redirect to `/#<section>`, so each has a short link to share.
+`/rsvp` is its own page.
 
 ## Dev
 ```sh
-make dev     # full site, live reload at http://127.0.0.1:7331
+make dev     # full site at http://127.0.0.1:4321; template and CSS edits show on refresh
+             # (?accent=pink previews the other accent)
 make run     # full site at http://127.0.0.1:4321
 make splash  # production behavior: splash gate on, password "dev"
 make test

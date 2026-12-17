@@ -15,7 +15,11 @@ import (
 func newTestGate(t *testing.T) http.Handler {
 	t.Helper()
 	hash, _ := bcrypt.GenerateFromPassword([]byte("hunter2"), bcrypt.MinCost)
-	g, err := New(string(hash), []byte(strings.Repeat("k", 32)), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	splash := func(w http.ResponseWriter, _ *http.Request, status int, _, _ string) {
+		w.WriteHeader(status)
+		io.WriteString(w, "SPLASH")
+	}
+	g, err := New(string(hash), []byte(strings.Repeat("k", 32)), slog.New(slog.NewTextHandler(io.Discard, nil)), splash)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +42,7 @@ func unlockReq(pw, next string) *http.Request {
 
 func TestAnonymousSeesSplash(t *testing.T) {
 	h := newTestGate(t)
-	for _, p := range []string{"/", "/schedule", "/static/js/htmx.min.js"} {
+	for _, p := range []string{"/", "/schedule", "/static/img/us.jpg"} {
 		rec := do(h, httptest.NewRequest("GET", p, nil))
 		if rec.Code != http.StatusUnauthorized || strings.Contains(rec.Body.String(), "SITE") {
 			t.Errorf("%s: got %d, want splash 401", p, rec.Code)
@@ -98,7 +102,7 @@ func TestRateLimit(t *testing.T) {
 }
 
 func TestMissingHashFailsClosed(t *testing.T) {
-	if _, err := New("", nil, slog.Default()); err == nil {
+	if _, err := New("", nil, slog.Default(), nil); err == nil {
 		t.Fatal("expected error with no password hash")
 	}
 }
