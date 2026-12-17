@@ -47,7 +47,7 @@ From outside the server:
 curl -s -o /dev/null -w '%{http_code}\n' https://canter.wedding/          # 401 (splash)
 curl -s -o /dev/null -w '%{http_code}\n' https://canter.wedding/schedule  # 401 (splash)
 curl -s -o /dev/null -w '%{http_code}\n' https://canter.wedding/healthz   # 200
-curl -s -o /dev/null -w '%{http_code}\n' https://www.canter.wedding/      # 308 → apex
+curl -s -o /dev/null -w '%{http_code}\n' https://www.canter.wedding/      # 301 → apex
 ```
 
 Then open it in a browser and unlock with the password.
