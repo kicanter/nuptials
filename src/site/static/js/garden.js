@@ -42,7 +42,7 @@ void main() {
 	vec2 uv = gl_FragCoord.xy / res.y;
 	uv.y = 1. - uv.y; // top-down, so scrolling moves things up
 	// Softer behind the text column in the middle.
-	float edge = mix(.55, 1., smoothstep(.18, .5, abs(uv.x - aspect * .5) / aspect));
+	float edge = mix(.7, 1., smoothstep(.18, .5, abs(uv.x - aspect * .5) / aspect));
 
 	// ---- day ----
 	// Canopy: big soft masses of shade. Within them, small sharp flecks of sun
@@ -52,16 +52,16 @@ void main() {
 	float canopy = smoothstep(.42, .62, fbm(lp + .9 * sway));
 	vec2 hp = uv * 7. + vec2(0., scroll * .3) + 1.2 * sway + t * .02;
 	float fleck = smoothstep(.58, .7, fbm(hp)) * canopy;
-	vec3 shade = mix(mix(paper, ink, .05), accent, .35);
-	vec3 gold = vec3(1., .9, .68);
-	vec3 day = mix(paper, shade, canopy * .85 * edge);
-	day = mix(day, gold, fleck * .75 * edge);
+	vec3 shade = mix(mix(paper, ink, .08), accent, .45);
+	vec3 gold = vec3(.98, .84, .56);
+	vec3 day = mix(paper, shade, canopy * edge);
+	day = mix(day, gold, fleck * .9 * edge);
 
 	// Sunbeams from the top right, swaying.
 	float d = dot(uv, normalize(vec2(.55, 1.)));
 	float beam = .5 + .5 * sin(d * 9. + 1.5 * fbm(vec2(d * 2., t * .05)) + t * .06);
 	beam = smoothstep(.55, 1., beam) * smoothstep(1.1, .1, uv.y);
-	day = mix(day, vec3(1., .94, .8), beam * .3);
+	day = mix(day, vec3(1., .92, .74), beam * .38);
 
 	// ---- night ----
 	vec3 nightc = paper * (1. + .25 * fbm(uv * 1.2 + t * .02));
