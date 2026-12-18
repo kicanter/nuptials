@@ -12,7 +12,7 @@
 	const vert = `attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 	const frag = `precision mediump float;
 uniform vec2 res;
-uniform float t, night, scroll;
+uniform float t, night, scroll, amp; // amp: day strength for this screen width
 uniform vec3 paper, ink, accent;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -47,21 +47,24 @@ void main() {
 	// ---- day ----
 	// Canopy: big soft masses of shade. Within them, small sharp flecks of sun
 	// coming through the gaps between leaves, which sway.
-	vec2 lp = uv * 1.5 + vec2(0., scroll * .08);
+	// Sized to the shorter side, so a narrow phone gets as many patches across
+	// as a desktop, rather than a sliver of a few big ones.
+	float dens = res.y / min(res.x, res.y);
+	vec2 lp = uv * 1.5 * dens + vec2(0., scroll * .08);
 	vec2 sway = vec2(fbm(lp + t * .03), fbm(lp + 4. - t * .025));
 	float canopy = smoothstep(.42, .62, fbm(lp + .9 * sway));
-	vec2 hp = uv * 7. + vec2(0., scroll * .3) + 1.2 * sway + t * .02;
+	vec2 hp = uv * 7. * dens + vec2(0., scroll * .3) + 1.2 * sway + t * .02;
 	float fleck = smoothstep(.58, .7, fbm(hp)) * canopy;
 	vec3 shade = mix(mix(paper, ink, .08), accent, .45);
 	vec3 gold = vec3(.98, .84, .56);
-	vec3 day = mix(paper, shade, canopy * edge);
-	day = mix(day, gold, fleck * .9 * edge);
+	vec3 day = mix(paper, shade, min(1., canopy * edge * amp));
+	day = mix(day, gold, min(1., fleck * .9 * edge * amp));
 
 	// Sunbeams from the top right, swaying.
 	float d = dot(uv, normalize(vec2(.55, 1.)));
 	float beam = .5 + .5 * sin(d * 9. + 1.5 * fbm(vec2(d * 2., t * .05)) + t * .06);
 	beam = smoothstep(.55, 1., beam) * smoothstep(1.1, .1, uv.y);
-	day = mix(day, vec3(1., .92, .74), beam * .38);
+	day = mix(day, vec3(1., .92, .74), beam * .38 * amp);
 
 	// ---- night ----
 	vec3 nightc = paper * (1. + .25 * fbm(uv * 1.2 + t * .02));
@@ -117,7 +120,7 @@ void main() {
 	gl.enableVertexAttribArray(0);
 	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	const u = (n) => gl.getUniformLocation(prog, n);
-	const U = { res: u("res"), t: u("t"), night: u("night"), scroll: u("scroll"), paper: u("paper"), ink: u("ink"), accent: u("accent") };
+	const U = { res: u("res"), t: u("t"), night: u("night"), scroll: u("scroll"), amp: u("amp"), paper: u("paper"), ink: u("ink"), accent: u("accent") };
 
 	// Under half resolution: the light is meant to be soft, and the upscale
 	// softens it further.
@@ -127,6 +130,10 @@ void main() {
 		canvas.height = Math.max(1, Math.round(canvas.clientHeight * SCALE));
 		gl.viewport(0, 0, canvas.width, canvas.height);
 		gl.uniform2f(U.res, canvas.width, canvas.height);
+		// Day light reads stronger on wide screens, where most of the backdrop is
+		// open space beside the text, and weaker on phones, where the text
+		// column covers it. So: 1.25x at 400px wide down to 0.75x at 1400px.
+		gl.uniform1f(U.amp, Math.min(1.25, Math.max(0.75, 1.25 - (canvas.clientWidth - 400) / 2000)));
 	}
 
 	// Resolved colours: body background is the paper, body text the ink, and
