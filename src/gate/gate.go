@@ -27,7 +27,7 @@ const (
 
 // What the splash page itself needs; everything else is gated.
 func public(path string) bool {
-	return path == "/healthz" || path == "/static/favicon.svg" ||
+	return path == "/healthz" || path == "/favicon.ico" || path == "/static/favicon.svg" ||
 		path == "/static/css/site.css" || strings.HasPrefix(path, "/static/fonts/")
 }
 

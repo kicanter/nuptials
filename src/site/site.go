@@ -59,6 +59,8 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 	for _, sec := range sections {
 		mux.Handle("GET /"+sec.ID, http.RedirectHandler("/#"+sec.ID, http.StatusFound))
 	}
+	// Browsers ask for /favicon.ico on their own, whatever the page links.
+	mux.Handle("GET /favicon.ico", http.RedirectHandler("/static/favicon.svg?v=2", http.StatusMovedPermanently))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
 	mux.HandleFunc("/", s.page("notfound", http.StatusNotFound))
 
