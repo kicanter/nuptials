@@ -145,10 +145,12 @@ body { position: relative; isolation: isolate; }
        Letter-spacing trails the last letter, so the right padding is smaller. */
     align-items: center;
     box-sizing: border-box;
-    height: 1.75rem;
-    padding: 0 calc(.9em - .18em) .1em .9em;
+    height: 1.875rem;
+    /* Small capitals have no ascenders, so centring the line box leaves them
+       low; the extra bottom padding lifts them onto the centreline. */
+    padding: 0 calc(.9em - .18em) .2em .9em;
     border: 1px solid currentColor;
-    border-radius: .875rem / 50%;
+    border-radius: .94rem / 50%;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .nav .nav-rsvp:hover, .nav .nav-rsvp:focus-visible {
@@ -176,7 +178,7 @@ body { position: relative; isolation: isolate; }
     .nav > .nav-rsvp, .menu-button { box-sizing: border-box; height: 2.25rem; }
     /* Letter-spacing adds space after the last letter too, so the right
        padding is that much smaller to keep the word centred. */
-    .nav > .nav-rsvp { display: inline-flex; align-items: center; padding: 0 calc(.95em - .18em) .1em .95em; }
+    .nav > .nav-rsvp { display: inline-flex; align-items: center; padding: 0 calc(.95em - .18em) .2em .95em; }
     .menu-button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; padding: 0; }
     .menu-button svg { display: block; flex: none; }
     /* A round frame like the switches, with a lighter border than the RSVP. */
