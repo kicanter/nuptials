@@ -44,6 +44,7 @@
 
 html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+html[data-motion="off"] { scroll-behavior: auto; }
 
 body {
     margin: 0;
@@ -121,8 +122,11 @@ body { position: relative; isolation: isolate; }
 .nav-rsvp { border-bottom: 1px solid var(--accent); }
 .nav-links { align-items: center; }
 
-/* light/dark switch: shows the moon in light mode, the sun in dark */
-.theme-toggle {
+/* light/dark and motion switches. The icon shows the current state: moon in
+   light mode, sun in dark; pause while moving, play while still. */
+.controls { display: inline-flex; gap: .5rem; }
+.controls[hidden] { display: none; }
+.toggle {
     display: inline-grid;
     place-items: center;
     width: 2rem;
@@ -134,15 +138,18 @@ body { position: relative; isolation: isolate; }
     color: var(--ink);
     cursor: pointer;
 }
-.theme-toggle[hidden] { display: none; }
-.theme-toggle:hover { border-color: var(--accent); }
-.theme-toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.icon-sun { display: none; }
-[data-theme="dark"] .icon-sun { display: block; }
-[data-theme="dark"] .icon-moon { display: none; }
+.toggle:hover { border-color: var(--accent); }
+.toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon-sun, .icon-play { display: none; }
+[data-theme="dark"] .icon-sun, [data-motion="off"] .icon-play { display: block; }
+[data-theme="dark"] .icon-moon, [data-motion="off"] .icon-pause { display: none; }
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) .icon-sun { display: block; }
     :root:not([data-theme="light"]) .icon-moon { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="on"]) .icon-play { display: block; }
+    :root:not([data-motion="on"]) .icon-pause { display: none; }
 }
 
 main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
@@ -243,7 +250,7 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
    animations. Others just show them. */
 @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
-        .section, .gallery {
+        :root:not([data-motion="off"]) :is(.section, .gallery) {
             animation: rise linear both;
             animation-timeline: view();
             animation-range: entry 0% entry 40%;

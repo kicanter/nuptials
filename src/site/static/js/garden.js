@@ -142,9 +142,13 @@ void main() {
 		nightTarget = 0.2126 * paper[0] + 0.7152 * paper[1] + 0.0722 * paper[2] < 0.5 ? 1 : 0;
 	}
 
-	const still = matchMedia("(prefers-reduced-motion: reduce)");
-	let raf = 0, last = 0, scroll = scrollY / innerHeight;
-	const start = performance.now();
+	// Still under reduced motion or the motion switch, unless switched back on.
+	const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+	const root = document.documentElement;
+	const moving = () => root.dataset.motion === "on" || (root.dataset.motion !== "off" && !reduce.matches);
+	// The clock only advances while moving, so pausing freezes the scene where
+	// it is. It starts partway in, which makes a nicer still frame.
+	let raf = 0, last = 0, prev = 0, clock = 40, scroll = scrollY / innerHeight;
 
 	function frame(now) {
 		raf = 0;
@@ -152,6 +156,8 @@ void main() {
 		// after the page instead of jumping with it. While it's catching up,
 		// draw every frame so that stays smooth; otherwise ~30fps is plenty
 		// for motion this slow.
+		if (prev && moving()) clock += Math.min(now - prev, 100) / 1000;
+		prev = now;
 		const target = scrollY / innerHeight;
 		const catching = Math.abs(target - scroll) > 0.0005;
 		if (catching || now - last >= 33) {
@@ -160,14 +166,14 @@ void main() {
 			night += (nightTarget - night) * 0.08;
 			if (Math.abs(nightTarget - night) < 0.001) night = nightTarget;
 			gl.uniform1f(U.night, night);
-			gl.uniform1f(U.t, still.matches ? 40 : (now - start) / 1000);
+			gl.uniform1f(U.t, clock);
 			gl.uniform1f(U.scroll, scroll);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			canvas.classList.add("on");
 		}
-		if (!document.hidden && (!still.matches || night !== nightTarget || Math.abs(scrollY / innerHeight - scroll) > 0.0005)) raf = requestAnimationFrame(frame);
+		if (!document.hidden && (moving() || night !== nightTarget || Math.abs(scrollY / innerHeight - scroll) > 0.0005)) raf = requestAnimationFrame(frame);
 	}
-	const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+	const kick = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(frame); } };
 
 	resize();
 	readColors();
@@ -177,8 +183,8 @@ void main() {
 	addEventListener("resize", () => { resize(); kick(); });
 	addEventListener("scroll", kick, { passive: true }); // redraw on scroll even when still
 	document.addEventListener("visibilitychange", kick);
-	still.addEventListener("change", kick);
+	reduce.addEventListener("change", kick);
 	const recolor = () => { readColors(); kick(); };
 	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolor);
-	new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-brown", "data-accent"] });
+	new MutationObserver(recolor).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-brown", "data-accent", "data-motion"] });
 })();
