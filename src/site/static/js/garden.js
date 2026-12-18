@@ -58,7 +58,7 @@ void main() {
 	vec3 shade = mix(mix(paper, ink, .08), accent, .45);
 	vec3 gold = vec3(.98, .84, .56);
 	vec3 day = mix(paper, shade, min(1., canopy * edge * amp));
-	day = mix(day, gold, min(1., fleck * .9 * edge * amp));
+	day = mix(day, gold, min(1., fleck * .6 * edge * amp));
 
 	// Sunbeams from the top right, swaying.
 	float d = dot(uv, normalize(vec2(.55, 1.)));
@@ -96,7 +96,7 @@ void main() {
 		float glint = .5 + .5 * sin(t * .8 + fi * 3.1);
 		motes += vec3(1., .93, .78) * (core * .7 + halo * .12) * glint * depth;
 	}
-	day += motes * (beam * 1.6 + fleck * .5);
+	day += motes * (beam * 1.6 + fleck * .5) * amp;
 	nightc += flies;
 
 	vec3 color = mix(day, nightc, night);
@@ -133,7 +133,7 @@ void main() {
 		// Day light reads stronger on wide screens, where most of the backdrop is
 		// open space beside the text, and weaker on phones, where the text
 		// column covers it. So: 1.25x at 400px wide down to 0.75x at 1400px.
-		gl.uniform1f(U.amp, Math.min(1.25, Math.max(0.75, 1.25 - (canvas.clientWidth - 400) / 2000)));
+		gl.uniform1f(U.amp, Math.min(0.6, Math.max(0.5, 0.6 - (canvas.clientWidth - 400) / 10000)));
 	}
 
 	// Resolved colours: body background is the paper, body text the ink, and
