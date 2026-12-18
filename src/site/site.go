@@ -58,6 +58,11 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 
 	mux.HandleFunc("GET /{$}", s.page("home", http.StatusOK))
 	mux.HandleFunc("GET /rsvp", s.page("rsvp", http.StatusOK))
+	// The confirmation a guest lands on after replying. Until the RSVP form
+	// exists it's only reachable in dev, to preview it (and its petals).
+	if s.dev {
+		mux.HandleFunc("GET /rsvp/thanks", s.page("thanks", http.StatusOK))
+	}
 	for _, sec := range sections {
 		mux.Handle("GET /"+sec.ID, http.RedirectHandler("/#"+sec.ID, http.StatusFound))
 	}
@@ -205,7 +210,7 @@ func (s *Site) fail(w http.ResponseWriter, err error) {
 // visitor. Also fills the cache before requests arrive, so it's never written
 // concurrently.
 func (s *Site) Check() error {
-	for _, name := range []string{"home", "rsvp", "notfound", "splash"} {
+	for _, name := range []string{"home", "rsvp", "thanks", "notfound", "splash"} {
 		t, err := template.New("").Funcs(funcs).ParseFS(s.fs, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
 			return err

@@ -24,6 +24,7 @@ func TestPages(t *testing.T) {
 		{"/", "Larissa", 200},
 		{"/rsvp", "Will you join us?", 200},
 		{"/nope", "Lost on the way", 404},
+		{"/rsvp/thanks", "Lost on the way", 404}, // dev-only until the RSVP form exists
 		{"/static/css/site.css", "light-dark", 200},
 		{"/healthz", "ok", 200},
 		{"/", "days to go", 200},
