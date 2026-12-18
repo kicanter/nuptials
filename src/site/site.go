@@ -8,8 +8,10 @@ import (
 	"html/template"
 	"io/fs"
 	"log/slog"
+	"mime"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 )
 
@@ -59,8 +61,12 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 	for _, sec := range sections {
 		mux.Handle("GET /"+sec.ID, http.RedirectHandler("/#"+sec.ID, http.StatusFound))
 	}
-	// Browsers ask for /favicon.ico on their own, whatever the page links.
-	mux.Handle("GET /favicon.ico", http.RedirectHandler("/static/favicon.svg?v=3", http.StatusMovedPermanently))
+	// Browsers and apps ask for these at the root, whatever the page links.
+	for path, file := range rootFiles {
+		mux.HandleFunc("GET "+path, func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFileFS(w, r, s.fs, file)
+		})
+	}
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
 	mux.HandleFunc("/", s.page("notfound", http.StatusNotFound))
 
@@ -113,12 +119,54 @@ var funcs = template.FuncMap{
 		}
 		return t.Format("Monday, January 2, 2006")
 	},
+	"countdown": countdown,
+	"iso":       func(t time.Time) string { return t.Format("2006-01-02") },
 	"time": func(t time.Time) string {
 		if t.IsZero() {
 			return ""
 		}
 		return t.Format("3:04 PM")
 	},
+}
+
+// Go doesn't know the web app manifest's type; browsers want it exact.
+func init() { mime.AddExtensionType(".webmanifest", "application/manifest+json") }
+
+// rootFiles are served at the site root, where browsers, iOS and crawlers
+// look for them without being told.
+var rootFiles = map[string]string{
+	"/favicon.ico":                      "static/icons/favicon.ico",
+	"/apple-touch-icon.png":             "static/icons/apple-touch-icon.png",
+	"/apple-touch-icon-precomposed.png": "static/icons/apple-touch-icon.png",
+	"/robots.txt":                       "static/robots.txt",
+	"/site.webmanifest":                 "static/site.webmanifest",
+}
+
+// countdown is the line under the date: "889 days to go", "Tomorrow",
+// "Today's the day", then nothing once it's past. countdown.js keeps it current.
+func countdown(t time.Time) string {
+	switch n := daysUntil(t); {
+	case n < 0:
+		return ""
+	case n == 0:
+		return "Today's the day"
+	case n == 1:
+		return "Tomorrow"
+	default:
+		s := strconv.Itoa(n)
+		for i := len(s) - 3; i > 0; i -= 3 {
+			s = s[:i] + "," + s[i:]
+		}
+		return s + " days to go"
+	}
+}
+
+// daysUntil counts calendar days from today, in the wedding's time zone, to t.
+// It's negative once t has passed.
+func daysUntil(t time.Time) int {
+	now := time.Now().In(t.Location())
+	day := func(t time.Time) time.Time { return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC) }
+	return int(day(t).Sub(day(now)).Hours() / 24)
 }
 
 var cache = map[string]*template.Template{}
@@ -173,6 +221,8 @@ func secureHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("X-Frame-Options", "DENY")
+		// A private wedding site: fetched by link previews, never listed by search.
+		h.Set("X-Robots-Tag", "noindex")
 		next.ServeHTTP(w, r)
 	})
 }

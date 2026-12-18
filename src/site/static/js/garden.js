@@ -2,7 +2,7 @@
 // Day: leaf shadows with golden sun flecks, slow sunbeams, dust motes glinting
 // where they cross a beam. Night: fireflies that wander and blink, over a few
 // faint out-of-focus lights. Layers shift at different rates on scroll, for
-// depth. Colours come from the page's CSS, so the brown, accent and light/dark
+// depth. Colors come from the page's CSS, so the brown, accent and light/dark
 // switch all carry through. Plain WebGL 1, no library.
 (() => {
 	const canvas = document.querySelector(".garden");
@@ -136,8 +136,8 @@ void main() {
 		gl.uniform1f(U.amp, Math.min(0.6, Math.max(0.5, 0.6 - (canvas.clientWidth - 400) / 10000)));
 	}
 
-	// Resolved colours: body background is the paper, body text the ink, and
-	// the canvas's own CSS colour is the accent.
+	// Resolved colors: body background is the paper, body text the ink, and
+	// the canvas's own CSS color is the accent.
 	const rgb = (css) => (css.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map((v) => v / 255);
 	let night = 0;
 	function readColors() {
@@ -182,7 +182,7 @@ void main() {
 		}
 		if (!document.hidden && (moving() || catching)) raf = requestAnimationFrame(frame);
 	}
-	// Draw on the next frame regardless of the 30fps gate, e.g. after a recolour while paused.
+	// Draw on the next frame regardless of the 30fps gate, e.g. after a recolor while paused.
 	const kick = () => { if (!raf) { prev = 0; last = 0; raf = requestAnimationFrame(frame); } };
 
 	resize();

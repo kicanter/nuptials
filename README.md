@@ -22,7 +22,9 @@ src/
     wedding.go         names, date, venue, events, travel, FAQ, registry, accent: edit here
     site.go            routes, rendering, middleware
     templates/         layout.html, home.html (every section), rsvp, notfound, splash
-    static/            css, js (garden.js backdrop), fonts, favicon; embedded, served at /static/
+    static/            css, js (garden.js backdrop, countdown.js), fonts, icons, og.png
+                       (link preview), robots.txt, site.webmanifest; embedded, served
+                       at /static/ (icons, robots and manifest also at the root)
 scripts/
   hash-password.sh     bcrypt hash for the splash password
 compose.yaml           production stack on homesrv
@@ -45,6 +47,12 @@ make run     # full site at http://127.0.0.1:4321
 make splash  # production behavior: splash gate on, password "dev"
 make test
 ```
+
+## Search and previews
+Every page sends `noindex` (meta tag and `X-Robots-Tag`), so the site never
+shows up in search. `robots.txt` lets search engines in, so they can see that
+`noindex`, and turns away AI crawlers. Link previews use `og.png` and the
+`og:` tags in `layout.html`.
 
 ## Splash gate
 On by default. Production shows "coming soon" until launch. Visitors with the

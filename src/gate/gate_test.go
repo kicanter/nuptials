@@ -44,12 +44,15 @@ func TestAnonymousSeesSplash(t *testing.T) {
 	h := newTestGate(t)
 	for _, p := range []string{"/", "/schedule", "/static/img/us.jpg"} {
 		rec := do(h, httptest.NewRequest("GET", p, nil))
-		if rec.Code != http.StatusUnauthorized || strings.Contains(rec.Body.String(), "SITE") {
-			t.Errorf("%s: got %d, want splash 401", p, rec.Code)
+		if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), "SITE") {
+			t.Errorf("%s: got %d %q, want the splash", p, rec.Code, rec.Body.String())
 		}
 	}
-	if rec := do(h, httptest.NewRequest("GET", "/static/css/site.css", nil)); rec.Code != 200 {
-		t.Errorf("splash css should be public, got %d", rec.Code)
+	// What the splash and link previews need gets through without a password.
+	for _, p := range []string{"/static/css/site.css", "/static/og.png", "/robots.txt", "/favicon.ico", "/apple-touch-icon.png", "/static/icons/icon-192.png"} {
+		if rec := do(h, httptest.NewRequest("GET", p, nil)); rec.Body.String() != "SITE" {
+			t.Errorf("%s should be public", p)
+		}
 	}
 }
 
@@ -76,8 +79,8 @@ func TestUnlockFlow(t *testing.T) {
 	tampered.Value = "9999999999" + cookie.Value[strings.Index(cookie.Value, "."):]
 	req = httptest.NewRequest("GET", "/", nil)
 	req.AddCookie(&tampered)
-	if rec := do(h, req); rec.Code != http.StatusUnauthorized {
-		t.Fatalf("tampered cookie: got %d", rec.Code)
+	if rec := do(h, req); strings.Contains(rec.Body.String(), "SITE") {
+		t.Fatalf("tampered cookie: got the site (%d)", rec.Code)
 	}
 }
 

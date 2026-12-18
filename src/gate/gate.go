@@ -27,9 +27,13 @@ const (
 
 // What the splash page itself needs; everything else is gated.
 func public(path string) bool {
-	return path == "/healthz" || path == "/favicon.ico" || path == "/static/favicon.svg" ||
-		path == "/static/css/site.css" || path == "/static/js/garden.js" ||
-		strings.HasPrefix(path, "/static/fonts/")
+	switch path {
+	case "/healthz", "/favicon.ico", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png",
+		"/robots.txt", "/site.webmanifest",
+		"/static/favicon.svg", "/static/css/site.css", "/static/js/garden.js", "/static/og.png":
+		return true
+	}
+	return strings.HasPrefix(path, "/static/fonts/") || strings.HasPrefix(path, "/static/icons/")
 }
 
 // SplashFunc renders the splash page with the given status, the path to
@@ -80,7 +84,9 @@ func (g *Gate) Wrap(next http.Handler) http.Handler {
 		case public(r.URL.Path) || g.unlocked(r):
 			next.ServeHTTP(w, r)
 		default:
-			g.splash(w, r, http.StatusUnauthorized, r.URL.RequestURI(), "")
+			// 200, not 401: link previews (iMessage, Slack, ...) skip pages
+			// that answer with an error, and the splash is all they'd see.
+			g.splash(w, r, http.StatusOK, r.URL.RequestURI(), "")
 		}
 	})
 }

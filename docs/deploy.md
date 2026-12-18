@@ -43,13 +43,15 @@ On the server:
 From outside the server:
 
 ```sh
-curl -s -o /dev/null -w '%{http_code}\n' https://canter.wedding/          # 401 (splash)
-curl -s -o /dev/null -w '%{http_code}\n' https://canter.wedding/schedule  # 401 (splash)
+curl -s https://canter.wedding/ | grep -c 'name="password"'               # 1 (splash)
+curl -s https://canter.wedding/rsvp | grep -c 'name="password"'           # 1 (splash)
 curl -s -o /dev/null -w '%{http_code}\n' https://canter.wedding/healthz   # 200
 curl -s -o /dev/null -w '%{http_code}\n' https://www.canter.wedding/      # 301 → apex
 ```
 
-Then open it in a browser and unlock with the password.
+The splash answers 200, not 401, so link previews (iMessage, Slack, ...) still
+show the title and image. Check a preview with any link debugger, then open it
+in a browser and unlock with the password.
 
 ## Changing the password
 On the server: delete `/opt/stacks/nuptials/secrets/gate_password_hash`, re-run

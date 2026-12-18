@@ -7,6 +7,10 @@
 		<span class="dot" aria-hidden="true">·</span>
 		{{with .W.Place}}{{.}}{{else}}Place to come{{end}}
 	</p>
+	{{if not .W.Date.IsZero}}{{with countdown .W.Date}}
+	<p class="countdown" data-until="{{iso $.W.Date}}" data-tz="{{$.W.Date.Location}}">{{.}}</p>
+	<script src="/static/js/countdown.js" defer></script>
+	{{end}}{{end}}
 	<figure class="photo photo-arch" aria-label="Photo of Kieran and Larissa (placeholder)"><span>Photo</span></figure>
 	<a class="button" href="/rsvp">RSVP{{with date .W.RSVPBy}} by {{.}}{{end}}</a>
 </header>

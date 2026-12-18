@@ -3,13 +3,39 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="light dark">
+<meta name="description" content="{{.W.Names}} are getting married. Come celebrate with us.">
+{{/* Link previews (iMessage, WhatsApp, Slack, ...). The splash carries them
+     too, since it's all a preview can see before launch. */}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{.W.Names}}">
+<meta property="og:title" content="{{.W.Names}}">
+<meta property="og:description" content="{{.W.Names}} are getting married. Come celebrate with us.">
+<meta property="og:url" content="{{.W.URL}}/">
+<meta property="og:image" content="{{.W.URL}}/static/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{.W.Names}}, in script, with a small clover">
+<meta name="twitter:card" content="summary_large_image">
+{{/* Browser bar color: the page's paper. The light/dark switch overrides it. */}}
+<meta name="theme-color" content="#faf6f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b110d" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=3">
+<link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="/static/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/static/fonts/eb-garamond-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/css/site.css">
 <script>
 // Apply saved light/dark and motion choices before first paint, so there's no flash.
 try { for (const k of ["theme", "motion"]) { const v = localStorage.getItem(k); if (v) document.documentElement.dataset[k] = v; } } catch {}
+// Match the browser bar to a chosen theme; with none, each meta's media query decides.
+window.syncThemeColor = () => {
+	const t = document.documentElement.dataset.theme;
+	for (const m of document.querySelectorAll('meta[name="theme-color"]'))
+		m.content = { light: "#faf6f0", dark: "#1b110d" }[t || (m.media.includes("dark") ? "dark" : "light")];
+};
+syncThemeColor();
 </script>
 {{end}}
 
@@ -43,6 +69,7 @@ try { for (const k of ["theme", "motion"]) { const v = localStorage.getItem(k); 
 			const apply = () => {
 				if (next === system()) delete root.dataset[key];
 				else root.dataset[key] = next;
+				if (key === "theme") syncThemeColor();
 			};
 			// Light/dark cross-fades the whole page where the browser can.
 			if (key === "theme" && document.startViewTransition) document.startViewTransition(apply);
@@ -66,7 +93,7 @@ try { for (const k of ["theme", "motion"]) { const v = localStorage.getItem(k); 
 {{define "layout"}}<!doctype html>
 <html lang="en" data-accent="{{.Accent}}"{{with .Brown}} data-brown="{{.}}"{{end}}>
 <head>
-{{template "head"}}
+{{template "head" .}}
 <title>{{block "title" .}}{{.W.Names}}{{end}}</title>
 </head>
 <body>

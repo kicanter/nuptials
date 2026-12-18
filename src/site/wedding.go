@@ -8,6 +8,7 @@ import (
 type Wedding struct {
 	Couple   [2]string
 	Surname  string
+	URL      string    // canonical address, for link previews
 	Date     time.Time // zero until it's set; the page says so
 	Place    string    // city, ST
 	RSVPBy   time.Time
@@ -54,6 +55,8 @@ func at(y int, m time.Month, d, hh, mm int) time.Time { return time.Date(y, m, d
 var Details = Wedding{
 	Couple:  [2]string{"Kieran", "Larissa"},
 	Surname: "Canter",
+	URL:     "https://canter.wedding",
+	Date:    at(2028, time.June, 3, 0, 0), // target; the time of day isn't set yet
 	Venue: Venue{
 		Name:    "Venue to be announced",
 		Address: "",

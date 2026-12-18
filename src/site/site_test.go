@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPages(t *testing.T) {
@@ -25,6 +26,13 @@ func TestPages(t *testing.T) {
 		{"/nope", "Lost on the way", 404},
 		{"/static/css/site.css", "light-dark", 200},
 		{"/healthz", "ok", 200},
+		{"/", "days to go", 200},
+		{"/", `property="og:image" content="https://canter.wedding/static/og.png"`, 200},
+		{"/robots.txt", "GPTBot", 200},
+		{"/site.webmanifest", "icon-512.png", 200},
+		{"/favicon.ico", "", 200},
+		{"/apple-touch-icon.png", "", 200},
+		{"/static/og.png", "", 200},
 	} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest("GET", tc.path, nil))
@@ -45,5 +53,23 @@ func TestPages(t *testing.T) {
 	s.Splash(rec, httptest.NewRequest("GET", "/", nil), http.StatusUnauthorized, "/rsvp", "nope")
 	if body := rec.Body.String(); rec.Code != 401 || !strings.Contains(body, `value="/rsvp"`) || !strings.Contains(body, "nope") {
 		t.Errorf("splash: got %d %q", rec.Code, body)
+	}
+}
+
+func TestCountdown(t *testing.T) {
+	now := time.Now().In(tz)
+	day := func(n int) time.Time { return time.Date(now.Year(), now.Month(), now.Day()+n, 0, 0, 0, 0, tz) }
+	for n, want := range map[int]string{-1: "", 0: "Today's the day", 1: "Tomorrow", 2: "2 days to go", 1234: "1,234 days to go"} {
+		if got := countdown(day(n)); got != want {
+			t.Errorf("%d days out: got %q, want %q", n, got, want)
+		}
+	}
+}
+
+func TestNoindex(t *testing.T) {
+	rec := httptest.NewRecorder()
+	New(slog.New(slog.NewTextHandler(io.Discard, nil)), false).Handler(nil).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	if rec.Header().Get("X-Robots-Tag") != "noindex" {
+		t.Errorf("X-Robots-Tag = %q, want noindex", rec.Header().Get("X-Robots-Tag"))
 	}
 }
