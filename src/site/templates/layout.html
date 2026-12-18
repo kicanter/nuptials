@@ -15,7 +15,7 @@
 {{define "divider"}}<div class="divider" aria-hidden="true">{{template "quatrefoil"}}</div>{{end}}
 
 {{define "layout"}}<!doctype html>
-<html lang="en" data-accent="{{.Accent}}">
+<html lang="en" data-accent="{{.Accent}}"{{with .Brown}} data-brown="{{.}}"{{end}}>
 <head>
 {{template "head"}}
 <title>{{block "title" .}}{{.W.Names}}{{end}}</title>

@@ -10,19 +10,30 @@
    never body text, since pastels are too light to read as text on ivory. */
 :root {
     color-scheme: light dark;
-    --paper: light-dark(#faf6f0, #251a15);
-    --ink: light-dark(#3e2a20, #f2e9dd);
-    --muted: light-dark(#86735f, #b7a593);
-    --line: light-dark(#e7dccd, #3d2e26);
+    /* The brown: ink in light mode, paper in dark mode. */
+    --choc: #2c1b14;      /* espresso */
+    --choc-deep: #1b110d;
+    --ivory: #faf6f0;
+    --cream: #f2e9dd;
+
+    --paper: light-dark(var(--ivory), var(--choc-deep));
+    --ink: light-dark(var(--choc), var(--cream));
+    --muted: light-dark(color-mix(in oklab, var(--choc) 55%, var(--ivory)), color-mix(in oklab, var(--cream) 65%, var(--choc-deep)));
+    --line: light-dark(color-mix(in oklab, var(--choc) 12%, var(--ivory)), color-mix(in oklab, var(--cream) 14%, var(--choc-deep)));
     --accent: light-dark(#a3c4e0, #aecbe3); /* powder blue */
     --tint: color-mix(in oklab, var(--accent) 30%, var(--paper));
-    --button-bg: light-dark(#3e2a20, var(--accent));
-    --button-fg: light-dark(#faf6f0, #251a15);
+    --button-bg: light-dark(var(--choc), var(--accent));
+    --button-fg: light-dark(var(--ivory), var(--choc-deep));
 
     --display: "Cormorant", "Cormorant Garamond", Georgia, serif;
     --text: "EB Garamond", Garamond, Georgia, serif;
     --measure: 40rem;
 }
+/* Browns still being compared; preview with ?brown=<name> under make dev.
+   Delete the losers once one is picked. */
+[data-brown="ganache"] { --choc: #3e2a20; --choc-deep: #251a15; }
+[data-brown="cocoa"] { --choc: #5b4237; --choc-deep: #3a2a23; }
+[data-brown="mocha"] { --choc: #725a4c; --choc-deep: #4a382f; }
 [data-accent="pink"] { --accent: light-dark(#e3b5bb, #ebc4c9); }
 
 *, *::before, *::after { box-sizing: border-box; }

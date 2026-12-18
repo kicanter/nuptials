@@ -75,17 +75,19 @@ type pageData struct {
 	W        Wedding
 	Sections []section
 	Accent   string
+	Brown    string // dev preview only
 	Next     string // splash: where to go after unlocking
 	Error    string // splash
 }
 
 func (s *Site) data(r *http.Request) pageData {
 	d := pageData{W: Details, Sections: sections, Accent: Details.Accent}
-	// Preview the other accent locally with ?accent=pink.
+	// Preview locally with ?accent=pink and ?brown=ganache|cocoa|mocha.
 	if s.dev && r != nil {
 		if a := r.URL.Query().Get("accent"); a != "" {
 			d.Accent = a
 		}
+		d.Brown = r.URL.Query().Get("brown")
 	}
 	return d
 }
