@@ -86,6 +86,16 @@ try { for (const k of ["theme", "motion"]) { const v = localStorage.getItem(k); 
 	</div>
 	{{template "controls"}}
 	<script>
+	// Coming back via the back button restores a snapshot of the page taken
+	// mid-click, link still highlighted. Drop that focus and settle the hover
+	// state with transitions off, so it snaps right instead of fading out.
+	addEventListener("pageshow", (e) => {
+		if (!e.persisted) return;
+		const root = document.documentElement;
+		root.classList.add("restoring");
+		document.activeElement?.blur();
+		requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("restoring")));
+	});
 	// Close the phone menu once a link is chosen.
 	(() => {
 		const menu = document.getElementById("menu");

@@ -408,6 +408,9 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(1.5rem); } }
 
+/* Set for a moment when the back button restores the page; see layout.html. */
+.restoring *, .restoring *::before, .restoring *::after { transition: none !important; }
+
 /* splash */
 .splash-corner { position: fixed; top: 1.25rem; right: 1.5rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
