@@ -32,7 +32,7 @@ vec2 wander(float i, float aspect, float depth) {
 	vec2 h = vec2(hash(vec2(i, 1.3)), hash(vec2(i, 7.1)));
 	vec2 p = h * vec2(aspect, 1.);
 	p += .08 * vec2(sin(t * (.11 + .05 * h.x) + i), cos(t * (.09 + .04 * h.y) + i * 1.7));
-	p.y += scroll * depth;
+	p.y -= scroll * depth; // up as the page scrolls down, slower than the content
 	p.y = mod(p.y, 1.2) - .1;
 	return p;
 }
@@ -51,8 +51,8 @@ void main() {
 	vec2 sway = vec2(fbm(lp + t * .03), fbm(lp + 4. - t * .025));
 	float canopy = smoothstep(.42, .62, fbm(lp + .9 * sway));
 	vec2 hp = uv * 7. + vec2(0., scroll * .3) + 1.2 * sway + t * .02;
-	float fleck = smoothstep(.6, .67, fbm(hp)) * canopy;
-	vec3 shade = mix(mix(paper, ink, .05), accent, .2);
+	float fleck = smoothstep(.58, .7, fbm(hp)) * canopy;
+	vec3 shade = mix(mix(paper, ink, .05), accent, .35);
 	vec3 gold = vec3(1., .9, .68);
 	vec3 day = mix(paper, shade, canopy * .85 * edge);
 	day = mix(day, gold, fleck * .75 * edge);
@@ -119,8 +119,9 @@ void main() {
 	const u = (n) => gl.getUniformLocation(prog, n);
 	const U = { res: u("res"), t: u("t"), night: u("night"), scroll: u("scroll"), paper: u("paper"), ink: u("ink"), accent: u("accent") };
 
-	// Half resolution: the light is soft anyway, and the points stay crisp enough.
-	const SCALE = 0.5;
+	// Under half resolution: the light is meant to be soft, and the upscale
+	// softens it further.
+	const SCALE = 0.4;
 	function resize() {
 		canvas.width = Math.max(1, Math.round(canvas.clientWidth * SCALE));
 		canvas.height = Math.max(1, Math.round(canvas.clientHeight * SCALE));
