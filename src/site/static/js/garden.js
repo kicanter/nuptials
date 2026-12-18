@@ -91,7 +91,7 @@ void main() {
 		float halo = exp(-pow(dd / (.022 * size), 2.));
 		// Fireflies swell slowly, then rest.
 		float blink = pow(max(0., sin(t * (.35 + .25 * hash(vec2(fi, 2.))) + fi * 2.4)), 5.);
-		flies += vec3(1., .84, .45) * (core * .9 + halo * .35) * (.15 + .85 * blink) * depth;
+		flies += vec3(1., .84, .45) * (core * .9 + halo * .35) * (.15 + .85 * blink) * depth * step(fi, 15.5); // 16 of the 28
 		// Motes glint gently and only show in the light.
 		float glint = .5 + .5 * sin(t * .8 + fi * 3.1);
 		motes += vec3(1., .93, .78) * (core * .7 + halo * .12) * glint * depth;
