@@ -81,7 +81,31 @@ a {
         text-decoration-thickness var(--quick) var(--ease);
 }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* Plain text links get softly rounded focus rings; framed controls keep the
+   ring on their own oval or circle. */
+a:not([class]):focus-visible { border-radius: 2px; }
+
+/* Selected text: a wash of the accent, like a highlighter in the palette.
+   Blue over dark brown turns grey, so in dark mode it's the accent itself
+   with dark text, the same pairing as the dark-mode buttons. */
+:root {
+    --selection: light-dark(color-mix(in oklab, var(--accent) 50%, var(--ivory)), var(--accent));
+    --selection-ink: light-dark(var(--choc), var(--choc-deep));
+}
+::selection { background: var(--selection); color: var(--selection-ink); text-shadow: none; }
+
+/* Interface, not content: the nav, buttons, switches, dividers, photo frames
+   and the backdrop don't take part in text selection, and taps don't flash
+   the browser's grey box (each control has its own hover and focus state). */
+html { -webkit-tap-highlight-color: transparent; }
+.nav, .controls, .splash-corner, .button, .menu-button, .toggle, .divider, .photo, .garden, .quatrefoil {
+    -webkit-user-select: none;
+    user-select: none;
+}
+svg, img { -webkit-user-drag: none; }
+::placeholder { color: var(--muted); opacity: 1; }
+input { caret-color: var(--accent); }
 
 .muted { color: var(--muted); }
 .amp { font-family: var(--display); font-style: italic; color: var(--accent); }
