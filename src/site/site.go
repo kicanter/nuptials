@@ -45,6 +45,13 @@ func New(log *slog.Logger, dev bool) *Site {
 	return &Site{log: log, fs: fsys, dev: dev}
 }
 
+// Static is the site's static files (CSS, fonts, icons), for the admin pages
+// to share the same look.
+func (s *Site) Static() fs.FS {
+	static, _ := fs.Sub(s.fs, "static")
+	return static
+}
+
 // Wrapper guards the routes, e.g. the pre-launch gate. nil means none.
 type Wrapper interface {
 	Wrap(http.Handler) http.Handler

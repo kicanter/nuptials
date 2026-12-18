@@ -32,6 +32,9 @@ echo -e "${BLUE}Creating $STACK_DIR...${NC}"
 mkdir -p "$STACK_DIR/src"
 chown "$REAL_USER:$REAL_USER" "$STACK_DIR" "$STACK_DIR/src" # deploys rsync into src/
 install -d -o "$APP_UID" -g "$APP_UID" -m 750 "$STACK_DIR/data"
+# The admin socket lives here. The app owns it; your group can connect (setgid,
+# so the socket inherits the group), and nobody else can even list it.
+install -d -o "$APP_UID" -g "$(id -gn "$REAL_USER")" -m 2770 "$STACK_DIR/run"
 install -d -m 711 "$SECRETS_DIR" # compose (as you) must reach the files; only the app can read them
 
 if [ ! -s "$SECRETS_DIR/gate_session_key" ]; then

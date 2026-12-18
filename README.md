@@ -3,8 +3,9 @@
 Self-hosted wedding site.
 
 ## Stack
-- **Go standard library**: `net/http`, `html/template`, `embed`. The only
-  dependency is `golang.org/x/crypto` (bcrypt, for the splash password).
+- **Go standard library**: `net/http`, `html/template`, `embed`. Dependencies:
+  `golang.org/x/crypto` (bcrypt, for the splash password) and
+  `modernc.org/sqlite` (pure-Go SQLite, so the binary still builds without cgo).
 - **Light JavaScript, no build step.** Light and dark mode follow the system
   setting via CSS; small inline scripts add the light/dark and motion switches
   (saved per browser) and the phone menu. `garden.js` draws the WebGL backdrop:
@@ -16,8 +17,10 @@ Self-hosted wedding site.
 ## Layout
 ```
 src/
-  main.go              config, gate, http.Server, graceful shutdown
+  main.go              config, gate, the public and admin servers, graceful shutdown
   gate/                pre-launch splash + shared-password unlock
+  store/               guest list and RSVPs in SQLite; CSV import/export, totals
+  admin/               the couple's guest list page, on its own private listener
   site/
     wedding.go         names, date, venue, events, travel, FAQ, registry, accent: edit here
     site.go            routes, rendering, middleware
@@ -46,6 +49,21 @@ make dev     # full site at http://127.0.0.1:4321; template and CSS edits show o
 make run     # full site at http://127.0.0.1:4321
 make splash  # production behavior: splash gate on, password "dev"
 make test
+```
+
+`make dev` also serves the admin at http://localhost:4322, with its database in
+`data/nuptials.db` (gitignored). `/rsvp/thanks` previews the RSVP confirmation.
+
+## Admin
+The guest list, totals, and CSV import/export. It never shares the public
+listener: in production it's a Unix socket reached over SSH (see
+`docs/deploy.md`), so it has no login of its own. Import a guest list as CSV,
+one row per invitation:
+
+```csv
+party,guests,max,email
+The Smith family,Jane Smith; John Smith; Max Smith,3,jane@example.com
+Alex Doe,Alex Doe,2,
 ```
 
 ## Search and previews

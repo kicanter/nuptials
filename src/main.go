@@ -1,11 +1,12 @@
 // nuptials serves the wedding site from a single binary: pages, static files,
-// and the pre-launch splash gate.
+// the pre-launch splash gate, and, on a separate private listener, the admin.
 package main
 
 import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -13,8 +14,10 @@ import (
 	"syscall"
 	"time"
 
+	"nuptials/src/admin"
 	"nuptials/src/gate"
 	"nuptials/src/site"
+	"nuptials/src/store"
 )
 
 func main() {
@@ -29,10 +32,17 @@ func run(log *slog.Logger) error {
 	// Loopback by default; the container sets ADDR=0.0.0.0:4321 on the private Docker network only.
 	addr := env("ADDR", "127.0.0.1:4321")
 
-	s := site.New(log, env("DEV", "") != "")
+	dev := env("DEV", "") != ""
+	s := site.New(log, dev)
 	if err := s.Check(); err != nil {
 		return err
 	}
+
+	st, err := store.Open(env("DB_PATH", "data/nuptials.db"))
+	if err != nil {
+		return err
+	}
+	defer st.Close()
 
 	// The splash gate is on unless explicitly disabled, so a misconfigured
 	// deploy stays hidden rather than going public. Set GATE=off at launch.
@@ -60,11 +70,25 @@ func run(log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	errc := make(chan error, 1)
+	errc := make(chan error, 2)
 	go func() {
 		log.Info("listening", "addr", addr)
 		errc <- httpSrv.ListenAndServe()
 	}()
+	servers := []*http.Server{httpSrv}
+
+	// The admin never shares the public listener. In production it's a Unix
+	// socket reached over SSH (ADMIN_ADDR=unix:/path); in dev, loopback.
+	// ADMIN_ADDR=off turns it off.
+	if adminAddr := env("ADMIN_ADDR", "127.0.0.1:4322"); adminAddr != "off" {
+		a := admin.New(log, st, s.Static(), site.Details.Names(), dev)
+		if err := a.Check(); err != nil {
+			return err
+		}
+		if srv := serveAdmin(log, a, adminAddr, errc); srv != nil {
+			servers = append(servers, srv)
+		}
+	}
 
 	select {
 	case err := <-errc:
@@ -74,9 +98,52 @@ func run(log *slog.Logger) error {
 	case <-ctx.Done():
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		return httpSrv.Shutdown(shutdownCtx)
+		for _, srv := range servers {
+			srv.Shutdown(shutdownCtx)
+		}
 	}
 	return nil
+}
+
+// serveAdmin starts the admin listener. If it can't listen it logs why and
+// returns nil: the public site stays up and only the admin is missing.
+func serveAdmin(log *slog.Logger, a *admin.Admin, addr string, errc chan<- error) *http.Server {
+	ln, err := listen(addr)
+	if err != nil {
+		log.Error("admin unavailable", "addr", addr, "err", err)
+		return nil
+	}
+	srv := &http.Server{
+		Handler:           a.Handler(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second, // CSV uploads
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	go func() {
+		log.Info("admin listening", "addr", addr)
+		errc <- srv.Serve(ln)
+	}()
+	return srv
+}
+
+// listen opens a TCP address, or a Unix socket for "unix:/path". The socket
+// is group read/write only, so just the server's admins can connect.
+func listen(addr string) (net.Listener, error) {
+	path, ok := strings.CutPrefix(addr, "unix:")
+	if !ok {
+		return net.Listen("tcp", addr)
+	}
+	os.Remove(path) // a stale socket from the last run
+	ln, err := net.Listen("unix", path)
+	if err != nil {
+		return nil, err
+	}
+	if err := os.Chmod(path, 0o660); err != nil {
+		ln.Close()
+		return nil, err
+	}
+	return ln, nil
 }
 
 // secret reads KEY_FILE if set (e.g. a compose secret), else KEY.

@@ -21,6 +21,8 @@ On the server:
 /opt/stacks/nuptials/
   src/       this repo (replaced on every deploy)
   secrets/   gate_password_hash, gate_session_key
+  data/      nuptials.db: the guest list and RSVPs (back this up)
+  run/       admin.sock: the admin page, reachable only over SSH
 ```
 
 ## First-time setup
@@ -61,12 +63,28 @@ key the same way logs everyone out.
 ## Launch
 Set `GATE=off` in `compose.yaml` and push. No other changes.
 
-## Backups
-Nothing is stateful yet. Online RSVP will add a SQLite database under
-`/opt/stacks/nuptials/data`; back that up offsite (e.g. Litestream) before real
-RSVPs arrive.
+## Admin
+The admin page (guest list, totals, CSV import and export) has no public
+address. The app serves it on a Unix socket, `/opt/stacks/nuptials/run/admin.sock`,
+which only your user's group can open. SSH forwards a local port to it:
 
-## Before real guest data
-Admin and RSVP-results routes need their own auth (the splash password is a
-shared soft gate, not access control). Check that anonymous requests to them
-are denied before putting guest data in the database.
+```sh
+ssh -N -L 4322:/opt/stacks/nuptials/run/admin.sock kieran@kicanter.dev
+```
+
+Then open http://localhost:4322 and press Ctrl-C in the terminal when done.
+Your SSH key is the login. Anyone else who needs it (Larissa) needs an SSH
+account on the server in your group.
+
+The page refuses requests whose host isn't `localhost`, and form posts that
+come from another site, so a web page open in the same browser can't read or
+change it.
+
+If `run/` is missing (setup predates the admin), re-run `sudo deploy/setup.sh`
+and `docker restart nuptials`. Until then the site runs and the log says
+"admin unavailable".
+
+## Backups
+`/opt/stacks/nuptials/data/nuptials.db` holds the guest list and every RSVP.
+Back it up offsite (e.g. Litestream, or a scheduled `sqlite3 ... .backup`)
+before real RSVPs arrive. Admin → Export CSV is a quick manual snapshot.

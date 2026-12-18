@@ -1,0 +1,122 @@
+{{define "dashboard"}}<!doctype html>
+<html lang="en" data-accent="pink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=3">
+<link rel="stylesheet" href="/static/css/site.css">
+<title>Guest list · {{.Names}}</title>
+<style>
+/* Admin only: wider, denser, and plain. The site's colors and type carry over. */
+body { font-size: 1rem; }
+.admin { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+.admin-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 2rem; }
+.admin-head h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.actions form { display: flex; gap: .5rem; align-items: center; }
+.actions input[type=file] { font: inherit; font-size: .9rem; max-width: 16rem; color: var(--muted); }
+.actions input[type=file]::file-selector-button {
+    margin-right: .75rem; padding: .4rem 1.1rem .5rem; font: inherit; color: var(--ink); cursor: pointer;
+    background: transparent; border: 1px solid var(--ink); border-radius: 1rem / 50%;
+    transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+.actions input[type=file]::file-selector-button:hover { background: var(--ink); color: var(--paper); }
+.actions .button { padding: .45rem 1.4rem .55rem; }
+.notice { padding: .8rem 1.1rem; border-radius: .5rem; background: var(--tint); margin: 0 0 1.5rem; }
+.notice.error { background: color-mix(in oklab, #c0392b 14%, var(--paper)); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+.stat { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--paper); }
+.stat b { display: block; margin-bottom: .35rem; font-family: var(--display); font-weight: 500; font-size: 2.2rem; line-height: 1; font-variant-numeric: lining-nums; }
+.stat span { display: block; line-height: 1.35; color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .12em; }
+.meals { color: var(--muted); margin: 0 0 2rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: .65rem .75rem; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .12em; color: var(--muted); }
+td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.guests { list-style: none; margin: 0; padding: 0; }
+.chip { display: inline-block; min-width: 4.2rem; margin-left: .4rem; padding: 0 .5rem; border-radius: 1rem / 50%; font-size: .8rem; text-align: center; background: var(--line); color: var(--muted); }
+.chip.yes { background: var(--accent); color: var(--choc-deep); }
+.chip.no { background: transparent; border: 1px solid var(--line); }
+.detail { color: var(--muted); font-size: .9rem; }
+.empty { padding: 2rem; border: 1px dashed var(--line); border-radius: .6rem; }
+.empty pre { overflow-x: auto; padding: 1rem; background: var(--tint); border-radius: .4rem; font-size: .85rem; }
+@media (max-width: 45.99rem) {
+    thead { display: none; }
+    tr { display: block; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    td { display: block; border: 0; padding: .15rem 0; }
+    td.num { text-align: left; }
+    td.num::before { content: "Seats: "; color: var(--muted); }
+}
+</style>
+</head>
+<body>
+<main class="admin">
+	<header class="admin-head">
+		<div>
+			<p class="eyebrow">Admin</p>
+			<h1>Guest list</h1>
+		</div>
+		<div class="actions">
+			<form method="post" action="/import" enctype="multipart/form-data">
+				<input type="file" name="csv" accept=".csv,text/csv" required aria-label="Guest list CSV">
+				<button class="button" type="submit">Import</button>
+			</form>
+			{{if .Parties}}<a class="button" href="/export.csv">Export CSV</a>{{end}}
+		</div>
+	</header>
+
+	{{with .Flash}}<p class="notice" role="status">{{.}}</p>{{end}}
+	{{with .Error}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+
+	{{with .Totals}}
+	<section class="stats" aria-label="Totals">
+		<div class="stat"><b>{{.Attending}}</b><span>attending</span></div>
+		<div class="stat"><b>{{.Declined}}</b><span>declined</span></div>
+		<div class="stat"><b>{{.Awaiting}}</b><span>awaiting reply</span></div>
+		<div class="stat"><b>{{.Responded}}/{{.Parties}}</b><span>invitations answered ({{pct .Responded .Parties}}%)</span></div>
+		<div class="stat"><b>{{.Seats}}</b><span>seats offered</span></div>
+		<div class="stat"><b>{{.Children}}</b><span>children attending</span></div>
+	</section>
+	{{if .Meals}}<p class="meals">Meals: {{range $i, $m := .Meals}}{{if $i}} · {{end}}{{$m.N}} {{$m.Name}}{{end}}</p>{{end}}
+	{{end}}
+
+	{{if .Parties}}
+	<table>
+		<thead><tr><th>Invitation</th><th>Guests</th><th>Seats</th><th>Email</th><th>Replied</th></tr></thead>
+		<tbody>
+		{{range .Parties}}
+		<tr>
+			<td>{{.Name}}{{with .Note}}<div class="detail">“{{.}}”</div>{{end}}</td>
+			<td>
+				<ul class="guests">
+				{{range .Guests}}
+					<li>{{.Name}}{{if .Child}} <span class="detail">(child)</span>{{end}}
+						<span class="chip {{.Status}}">{{with .Status}}{{if eq . "yes"}}attending{{else}}declined{{end}}{{else}}no reply{{end}}</span>
+						{{if or .Meal .Dietary}}<div class="detail">{{.Meal}}{{if and .Meal .Dietary}} · {{end}}{{.Dietary}}</div>{{end}}
+					</li>
+				{{end}}
+				{{with open .}}<li class="detail">+{{.}} open {{plural . "seat" "seats"}}</li>{{end}}
+				</ul>
+			</td>
+			<td class="num">{{.MaxGuests}}</td>
+			<td>{{with .Email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}</td>
+			<td>{{day .RespondedAt}}</td>
+		</tr>
+		{{end}}
+		</tbody>
+	</table>
+	{{else}}
+	<div class="empty">
+		<h2>No guests yet</h2>
+		<p>Import the guest list as a CSV, one row per invitation. Separate guests with semicolons. <code>max</code> is the seats on the invitation; set it above the named guests to allow plus-ones. Email is optional. Importing again only adds invitations that aren't on the list yet.</p>
+		<pre>party,guests,max,email
+The Smith family,Jane Smith; John Smith; Max Smith,3,jane@example.com
+Alex Doe,Alex Doe,2,</pre>
+	</div>
+	{{end}}
+</main>
+</body>
+</html>
+{{end}}

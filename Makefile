@@ -1,6 +1,6 @@
 .PHONY: dev splash build run test vet fmt
 
-dev:          ## Full site at http://127.0.0.1:4321, templates and CSS reload on refresh (no splash)
+dev:          ## Site at http://127.0.0.1:4321 and admin at http://localhost:4322; templates and CSS reload on refresh (no splash)
 	DEV=1 GATE=off go run ./src
 
 run: build    ## Full site from the built binary (no splash)

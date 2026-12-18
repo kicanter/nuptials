@@ -13,6 +13,13 @@ services:
       - GATE=on # splash gate; set to off at launch
       - GATE_PASSWORD_HASH_FILE=/run/secrets/gate_password_hash
       - GATE_SESSION_KEY_FILE=/run/secrets/gate_session_key
+      - DB_PATH=/data/nuptials.db
+      # The admin is a Unix socket on the host, never a port: reach it with
+      # ssh -N -L 4322:/opt/stacks/nuptials/run/admin.sock <server>
+      - ADMIN_ADDR=unix:/run/nuptials/admin.sock
+    volumes:
+      - /opt/stacks/nuptials/data:/data # guest list and RSVPs (SQLite); back this up
+      - /opt/stacks/nuptials/run:/run/nuptials # admin socket only
     secrets:
       - gate_password_hash
       - gate_session_key
