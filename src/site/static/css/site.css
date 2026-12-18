@@ -140,9 +140,15 @@ body { position: relative; isolation: isolate; }
    the page buttons' soft oval and filled on hover. Lighter than the page's
    RSVP button on purpose. */
 .nav .nav-rsvp {
-    padding: 0 .9em .1em;
+    /* A little taller than the word, which sits centred; the ends' curve is
+       scaled to that height so it keeps the page buttons' proportions.
+       Letter-spacing trails the last letter, so the right padding is smaller. */
+    align-items: center;
+    box-sizing: border-box;
+    height: 1.75rem;
+    padding: 0 calc(.9em - .18em) .1em .9em;
     border: 1px solid currentColor;
-    border-radius: 1.4rem / 50%;
+    border-radius: .875rem / 50%;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .nav .nav-rsvp:hover, .nav .nav-rsvp:focus-visible {
@@ -155,6 +161,7 @@ body { position: relative; isolation: isolate; }
 /* Wide screens: the links sit inline, so undo the popover's own styling. */
 .nav-bar-only { display: none; }
 @media (min-width: 46rem) {
+    .nav-links .nav-rsvp { display: inline-flex; }
     #menu { display: flex; position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; }
 }
 /* Phones: names, RSVP and Menu in one row; the links open as a panel. */
