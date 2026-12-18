@@ -164,6 +164,11 @@ body { position: relative; isolation: isolate; }
     .nav-bar-only { display: inline-block; }
     #menu:not(:popover-open) { display: none; } /* .nav-links would otherwise show it */
     .nav > .nav-rsvp { font-variant-caps: all-small-caps; letter-spacing: .18em; }
+    /* RSVP and the menu button: one height, so the darker RSVP outline doesn't
+       make it look the bigger of the two. */
+    .nav > .nav-rsvp, .menu-button { box-sizing: border-box; height: 2.25rem; }
+    .nav > .nav-rsvp { display: inline-flex; align-items: center; padding: 0 .7em .1em; }
+    .menu-button { width: 2.25rem; padding: 0; }
     /* Same frame as the RSVP beside it, with a lighter border. */
     .menu-button {
         display: inline-grid;
