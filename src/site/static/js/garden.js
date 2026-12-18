@@ -47,10 +47,10 @@ void main() {
 	// ---- day ----
 	// Canopy: big soft masses of shade. Within them, small sharp flecks of sun
 	// coming through the gaps between leaves, which sway.
-	vec2 lp = uv * 1.5 + vec2(0., scroll * .3);
+	vec2 lp = uv * 1.5 + vec2(0., scroll * .08);
 	vec2 sway = vec2(fbm(lp + t * .03), fbm(lp + 4. - t * .025));
 	float canopy = smoothstep(.42, .62, fbm(lp + .9 * sway));
-	vec2 hp = uv * 7. + vec2(0., scroll * 1.2) + 1.2 * sway + t * .02;
+	vec2 hp = uv * 7. + vec2(0., scroll * .3) + 1.2 * sway + t * .02;
 	float fleck = smoothstep(.6, .67, fbm(hp)) * canopy;
 	vec3 shade = mix(mix(paper, ink, .05), accent, .2);
 	vec3 gold = vec3(1., .9, .68);
@@ -68,7 +68,7 @@ void main() {
 	// Far bokeh: big, faint, brighter at the rim, slow parallax.
 	for (int i = 0; i < 6; i++) {
 		float fi = float(i);
-		vec2 c = wander(fi + 40., aspect, .15);
+		vec2 c = wander(fi + 40., aspect, .04);
 		float r = .07 + .07 * hash(vec2(fi, 3.));
 		float dd = length(uv - c);
 		float disc = smoothstep(r, r * .8, dd) * (.8 + .2 * smoothstep(r * .4, r, dd));
@@ -81,7 +81,7 @@ void main() {
 	for (int i = 0; i < 28; i++) {
 		float fi = float(i);
 		float depth = .3 + .7 * hash(vec2(fi, 5.));
-		vec2 c = wander(fi, aspect, .4 + depth * .6);
+		vec2 c = wander(fi, aspect, .08 + depth * .17);
 		float dd = length(uv - c);
 		float size = mix(.6, 1.4, depth);
 		float core = exp(-pow(dd / (.0035 * size), 2.));
@@ -142,22 +142,29 @@ void main() {
 	}
 
 	const still = matchMedia("(prefers-reduced-motion: reduce)");
-	let raf = 0, last = 0;
+	let raf = 0, last = 0, scroll = scrollY / innerHeight;
 	const start = performance.now();
 
 	function frame(now) {
 		raf = 0;
-		if (now - last >= 33) { // ~30fps is plenty for motion this slow
+		// The scroll offset eases toward the real one, so the backdrop glides
+		// after the page instead of jumping with it. While it's catching up,
+		// draw every frame so that stays smooth; otherwise ~30fps is plenty
+		// for motion this slow.
+		const target = scrollY / innerHeight;
+		const catching = Math.abs(target - scroll) > 0.0005;
+		if (catching || now - last >= 33) {
 			last = now;
+			scroll = catching ? scroll + (target - scroll) * 0.12 : target;
 			night += (nightTarget - night) * 0.08;
 			if (Math.abs(nightTarget - night) < 0.001) night = nightTarget;
 			gl.uniform1f(U.night, night);
 			gl.uniform1f(U.t, still.matches ? 40 : (now - start) / 1000);
-			gl.uniform1f(U.scroll, scrollY / innerHeight);
+			gl.uniform1f(U.scroll, scroll);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			canvas.classList.add("on");
 		}
-		if (!document.hidden && (!still.matches || night !== nightTarget)) raf = requestAnimationFrame(frame);
+		if (!document.hidden && (!still.matches || night !== nightTarget || Math.abs(scrollY / innerHeight - scroll) > 0.0005)) raf = requestAnimationFrame(frame);
 	}
 	const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
