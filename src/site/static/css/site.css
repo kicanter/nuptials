@@ -301,7 +301,8 @@ body { position: relative; isolation: isolate; }
 main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 
 /* hero */
-.hero { text-align: center; padding: clamp(2.5rem, 8vw, 5rem) 0 1rem; }
+/* The bottom gap matches the photo-to-button gap, measured to the divider line (half the .8rem flower). */
+.hero { text-align: center; padding: clamp(2.5rem, 8vw, 5rem) 0 2.1rem; }
 .names {
     font-family: var(--display);
     font-style: italic;
