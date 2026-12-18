@@ -167,8 +167,11 @@ body { position: relative; isolation: isolate; }
     /* RSVP and the menu button: one height, so the darker RSVP outline doesn't
        make it look the bigger of the two. */
     .nav > .nav-rsvp, .menu-button { box-sizing: border-box; height: 2.25rem; }
-    .nav > .nav-rsvp { display: inline-flex; align-items: center; padding: 0 .7em .1em; }
-    .menu-button { width: 2.25rem; padding: 0; }
+    /* Letter-spacing adds space after the last letter too, so the right
+       padding is that much smaller to keep the word centred. */
+    .nav > .nav-rsvp { display: inline-flex; align-items: center; padding: 0 calc(.7em - .18em) .1em .7em; }
+    .menu-button { display: inline-flex; align-items: center; justify-content: center; width: 2.25rem; padding: 0; }
+    .menu-button svg { display: block; flex: none; }
     /* Same frame as the RSVP beside it, with a lighter border. */
     .menu-button {
         display: inline-grid;
@@ -187,8 +190,9 @@ body { position: relative; isolation: isolate; }
     }
     .menu-button svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
     .menu-button:hover, .menu-button:focus-visible, .menu-button:has(+ #menu:popover-open) { border-color: var(--accent); }
-    #menu:popover-open {
-        display: flex;
+    /* The panel slides and fades both in and out: display and overlay
+       transition discretely, so it stays on screen until the fade ends. */
+    #menu {
         flex-direction: column;
         align-items: center;
         gap: 1.4rem;
@@ -208,7 +212,16 @@ body { position: relative; isolation: isolate; }
         box-shadow:
             0 .25rem .75rem light-dark(color-mix(in oklab, var(--choc) 18%, transparent), rgb(0 0 0 / .45)),
             0 1.25rem 2.5rem -.5rem light-dark(color-mix(in oklab, var(--choc) 28%, transparent), rgb(0 0 0 / .6));
+        opacity: 0;
+        translate: 0 -.75rem;
+        transition:
+            opacity calc(var(--quick) * 1.5) var(--ease),
+            translate calc(var(--quick) * 1.5) var(--ease),
+            display calc(var(--quick) * 1.5) allow-discrete,
+            overlay calc(var(--quick) * 1.5) allow-discrete;
     }
+    #menu:popover-open { display: flex; opacity: 1; translate: 0 0; }
+    @starting-style { #menu:popover-open { opacity: 0; translate: 0 -.75rem; } }
     /* The switches float in the bottom corner, reachable anywhere on the page,
        at a comfortable touch size. */
     .nav .controls {
@@ -226,12 +239,19 @@ body { position: relative; isolation: isolate; }
         box-shadow: 0 .25rem .9rem light-dark(color-mix(in oklab, var(--choc) 20%, transparent), rgb(0 0 0 / .5));
     }
     .nav .controls .toggle svg { width: 1.15rem; height: 1.15rem; }
-    #menu::backdrop { background: color-mix(in oklab, var(--choc-deep) 25%, transparent); }
-    @media (prefers-reduced-motion: no-preference) {
-        :root:not([data-motion="off"]) #menu:popover-open { animation: drop calc(var(--quick) * 1.5) var(--ease); }
+    #menu::backdrop {
+        background: transparent;
+        transition:
+            background-color calc(var(--quick) * 1.5) var(--ease),
+            display calc(var(--quick) * 1.5) allow-discrete,
+            overlay calc(var(--quick) * 1.5) allow-discrete;
     }
+    #menu:popover-open::backdrop { background: color-mix(in oklab, var(--choc-deep) 25%, transparent); }
+    @starting-style { #menu:popover-open::backdrop { background: transparent; } }
+    /* With motion off it only fades, no slide. */
+    :root[data-motion="off"] #menu { translate: none; }
+    @media (prefers-reduced-motion: reduce) { :root:not([data-motion="on"]) #menu { translate: none; } }
 }
-@keyframes drop { from { opacity: 0; transform: translateY(-.75rem); } }
 
 /* light/dark and motion switches. The icon shows the current state: moon in
    light mode, sun in dark; pause while moving, play while still. */
