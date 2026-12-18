@@ -122,6 +122,54 @@ body { position: relative; isolation: isolate; }
 .nav-rsvp { border-bottom: 1px solid var(--accent); }
 .nav-links { align-items: center; }
 
+/* Wide screens: the links sit inline, so undo the popover's own styling. */
+.nav-bar-only { display: none; }
+@media (min-width: 46rem) {
+    #menu { display: flex; position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; }
+}
+/* Phones: names, RSVP and Menu in one row; the links open as a panel. */
+@media (max-width: 45.99rem) {
+    .nav { flex-wrap: nowrap; align-items: center; gap: 1rem; }
+    .nav-home { margin-right: auto; white-space: nowrap; }
+    .nav-bar-only { display: inline-block; }
+    #menu:not(:popover-open) { display: none; } /* .nav-links would otherwise show it */
+    .nav > .nav-rsvp { font-variant-caps: all-small-caps; letter-spacing: .18em; }
+    .menu-button {
+        padding: .3rem .9rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        font-variant-caps: all-small-caps;
+        letter-spacing: .18em;
+        cursor: pointer;
+    }
+    #menu:popover-open {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.4rem;
+        position: fixed;
+        inset: 0 0 auto 0;
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 4.5rem 1.5rem 2.5rem;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+        color: var(--ink);
+        font-size: 1.35rem;
+        box-shadow: 0 1.5rem 3rem -1.5rem color-mix(in oklab, var(--choc-deep) 45%, transparent);
+    }
+    #menu::backdrop { background: color-mix(in oklab, var(--choc-deep) 25%, transparent); }
+    @media (prefers-reduced-motion: no-preference) {
+        :root:not([data-motion="off"]) #menu:popover-open { animation: drop .25s ease-out; }
+    }
+}
+@keyframes drop { from { opacity: 0; transform: translateY(-.75rem); } }
+
 /* light/dark and motion switches. The icon shows the current state: moon in
    light mode, sun in dark; pause while moving, play while still. */
 .controls { display: inline-flex; gap: .5rem; }

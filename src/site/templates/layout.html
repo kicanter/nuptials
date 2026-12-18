@@ -68,11 +68,24 @@ try { for (const k of ["theme", "motion"]) { const v = localStorage.getItem(k); 
 {{template "backdrop"}}
 <nav class="nav" aria-label="Sections">
 	<a class="nav-home" href="/">{{index .W.Couple 0}} <span class="amp">&amp;</span> {{index .W.Couple 1}}</a>
-	<div class="nav-links">
+	{{/* Phones: RSVP and a Menu button stay in the bar, and the links open as a
+	     popover panel. Wider screens show the links inline. */}}
+	<a class="nav-rsvp nav-bar-only" href="/rsvp">RSVP</a>
+	<button class="menu-button nav-bar-only" type="button" popovertarget="menu">Menu</button>
+	<div id="menu" class="nav-links" popover>
 		{{range .Sections}}<a href="/#{{.ID}}">{{.Label}}</a>{{end}}
 		<a class="nav-rsvp" href="/rsvp">RSVP</a>
 		{{template "controls"}}
 	</div>
+	<script>
+	// Close the phone menu once a link is chosen.
+	(() => {
+		const menu = document.getElementById("menu");
+		menu.addEventListener("click", (e) => {
+			if (e.target.closest("a") && menu.matches(":popover-open")) menu.hidePopover();
+		});
+	})();
+	</script>
 </nav>
 <main>
 {{template "content" .}}
