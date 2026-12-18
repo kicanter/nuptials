@@ -430,7 +430,27 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: "+"; color: var(--accent); transition: transform calc(var(--quick) * 1.5) var(--ease); }
 .faq details[open] summary::after { transform: rotate(45deg); }
-.faq details p { margin: .75rem 0 0; color: var(--muted); }
+.faq details p { margin: 0; padding-top: .75rem; color: var(--muted); }
+/* Answers ease open and closed: height grows from 0 to its natural size while
+   the text fades in. content-visibility flips discretely, so a closing answer
+   stays visible until the fold ends. Browsers without ::details-content or
+   size interpolation just open instantly. */
+.faq { interpolate-size: allow-keywords; }
+.faq details::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+        height calc(var(--quick) * 1.5) var(--ease),
+        opacity calc(var(--quick) * 1.5) var(--ease),
+        content-visibility calc(var(--quick) * 1.5) allow-discrete;
+}
+.faq details[open]::details-content { height: auto; opacity: 1; }
+/* With motion off it only fades. */
+:root[data-motion="off"] .faq details::details-content { transition-property: opacity, content-visibility; }
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="on"]) .faq details::details-content { transition-property: opacity, content-visibility; }
+}
 
 .section-rsvp { padding-bottom: 5rem; }
 .card { margin-top: 2rem; padding: 2rem; background: var(--tint); border-radius: .5rem; }
