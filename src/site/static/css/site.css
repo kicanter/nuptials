@@ -163,6 +163,8 @@ body { position: relative; isolation: isolate; }
 /* Wide screens: the links sit inline, so undo the popover's own styling. */
 .nav-bar-only { display: none; }
 @media (min-width: 46rem) {
+    /* Line the RSVP up with the other links by their text, not their boxes. */
+    .nav-links { align-items: baseline; }
     .nav-links .nav-rsvp { display: inline-flex; }
     #menu { display: flex; position: static; inset: auto; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: visible; background: none; color: inherit; }
 }
