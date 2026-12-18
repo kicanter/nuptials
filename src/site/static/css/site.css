@@ -30,6 +30,11 @@
     --display: "Cormorant", "Cormorant Garamond", Georgia, serif;
     --text: "EB Garamond", Garamond, Georgia, serif;
     --measure: 40rem;
+
+    /* Interface transitions: quick, with an easy ease (After Effects' default
+       33% influence) in and out. */
+    --quick: 160ms;
+    --ease: cubic-bezier(.33, 0, .67, 1);
 }
 /* The theme switch overrides the system setting. */
 [data-theme="light"] { color-scheme: light; }
@@ -55,6 +60,8 @@ body {
     font: 1.125rem/1.7 var(--text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Fades the page between light and dark when the switch is used. */
+    transition: background-color calc(var(--quick) * 1.5) var(--ease), color calc(var(--quick) * 1.5) var(--ease);
 }
 
 h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.15; margin: 0 0 .5em; text-wrap: balance; }
@@ -64,6 +71,10 @@ h3 { font-size: 1.45rem; }
 p { margin: 0 0 1em; text-wrap: pretty; }
 
 a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a {
+    transition: color var(--quick) var(--ease), text-decoration-color var(--quick) var(--ease),
+        text-decoration-thickness var(--quick) var(--ease);
+}
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
@@ -128,7 +139,7 @@ body { position: relative; isolation: isolate; }
     border-radius: 999px;
     background: var(--button-bg);
     color: var(--button-fg);
-    transition: background-color .2s, border-color .2s, color .2s;
+    transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .nav .nav-rsvp:hover, .nav .nav-rsvp:focus-visible {
     background: var(--button-hover-bg);
@@ -159,7 +170,9 @@ body { position: relative; isolation: isolate; }
         font-variant-caps: all-small-caps;
         letter-spacing: .18em;
         cursor: pointer;
+        transition: border-color var(--quick) var(--ease);
     }
+    .menu-button:hover, .menu-button:focus-visible, .menu-button:has(+ #menu:popover-open) { border-color: var(--accent); }
     #menu:popover-open {
         display: flex;
         flex-direction: column;
@@ -180,7 +193,7 @@ body { position: relative; isolation: isolate; }
     }
     #menu::backdrop { background: color-mix(in oklab, var(--choc-deep) 25%, transparent); }
     @media (prefers-reduced-motion: no-preference) {
-        :root:not([data-motion="off"]) #menu:popover-open { animation: drop .25s ease-out; }
+        :root:not([data-motion="off"]) #menu:popover-open { animation: drop calc(var(--quick) * 1.5) var(--ease); }
     }
 }
 @keyframes drop { from { opacity: 0; transform: translateY(-.75rem); } }
@@ -200,20 +213,35 @@ body { position: relative; isolation: isolate; }
     background: transparent;
     color: var(--ink);
     cursor: pointer;
+    transition: border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.toggle:hover { border-color: var(--accent); }
-.toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.icon-sun, .icon-play { display: none; }
-[data-theme="dark"] .icon-sun, [data-motion="off"] .icon-play { display: block; }
-[data-theme="dark"] .icon-moon, [data-motion="off"] .icon-pause { display: none; }
+.toggle:hover, .toggle:focus-visible { border-color: var(--accent); }
+/* The two icons share one spot and cross-fade with a small turn. */
+.toggle svg {
+    grid-area: 1 / 1;
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity var(--quick) var(--ease), transform calc(var(--quick) * 1.5) var(--ease);
+}
+.icon-sun, .icon-play { opacity: 0; transform: rotate(-90deg) scale(.5); }
+[data-theme="dark"] .icon-sun, [data-motion="off"] .icon-play { opacity: 1; transform: none; }
+[data-theme="dark"] .icon-moon, [data-motion="off"] .icon-pause { opacity: 0; transform: rotate(90deg) scale(.5); }
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) .icon-sun { display: block; }
-    :root:not([data-theme="light"]) .icon-moon { display: none; }
+    :root:not([data-theme="light"]) .icon-sun { opacity: 1; transform: none; }
+    :root:not([data-theme="light"]) .icon-moon { opacity: 0; transform: rotate(90deg) scale(.5); }
 }
 @media (prefers-reduced-motion: reduce) {
-    :root:not([data-motion="on"]) .icon-play { display: block; }
-    :root:not([data-motion="on"]) .icon-pause { display: none; }
+    :root:not([data-motion="on"]) .icon-play { opacity: 1; transform: none; }
+    :root:not([data-motion="on"]) .icon-pause { opacity: 0; transform: rotate(90deg) scale(.5); }
+    /* No turning, just the fade. */
+    :root:not([data-motion="on"]) .toggle svg { transform: none; }
 }
+[data-motion="off"] .toggle svg { transform: none; }
 
 main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 
@@ -266,7 +294,7 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     letter-spacing: .2em;
     text-decoration: none;
     cursor: pointer;
-    transition: background-color .2s, border-color .2s, color .2s;
+    transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .button:hover, .button:focus-visible { background: var(--button-hover-bg); border-color: var(--button-hover-bg); color: var(--button-hover-fg); }
 .button-quiet { background: transparent; color: var(--ink); border-color: var(--accent); }
@@ -299,7 +327,7 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     gap: 1rem;
 }
 .faq summary::-webkit-details-marker { display: none; }
-.faq summary::after { content: "+"; color: var(--accent); transition: transform .2s; }
+.faq summary::after { content: "+"; color: var(--accent); transition: transform calc(var(--quick) * 1.5) var(--ease); }
 .faq details[open] summary::after { transform: rotate(45deg); }
 .faq details p { margin: .75rem 0 0; color: var(--muted); }
 
@@ -334,5 +362,7 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     border-radius: 999px;
     background: transparent;
     color: var(--ink);
+    transition: border-color var(--quick) var(--ease);
 }
+.splash input:hover, .splash input:focus { border-color: var(--accent); outline: none; }
 .splash-error { color: var(--muted); font-style: italic; margin: -1.5rem 0 0; }
