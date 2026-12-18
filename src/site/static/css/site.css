@@ -49,7 +49,9 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+/* Always keep room for the scrollbar, so short pages (the 404, the splash)
+   centre on the same line as long ones and nothing shifts between them. */
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 html[data-motion="off"] { scroll-behavior: auto; }
 
