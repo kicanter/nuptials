@@ -5,7 +5,11 @@ Self-hosted wedding site.
 ## Stack
 - **Go standard library**: `net/http`, `html/template`, `embed`. The only
   dependency is `golang.org/x/crypto` (bcrypt, for the splash password).
-- **No JavaScript.** Light and dark mode follow the system setting via CSS.
+- **Light JavaScript, no build step.** Light and dark mode follow the system
+  setting via CSS; small inline scripts add the light/dark and motion switches
+  (saved per browser) and the phone menu. `garden.js` draws the WebGL backdrop:
+  leaf light by day, fireflies by night. It freezes when motion is off or the
+  system asks for reduced motion, and the page works without it.
 - **Fonts**: Cormorant Garamond and EB Garamond (SIL OFL), self-hosted.
 - **homesrv**: runs as its own Docker stack behind homesrv's Caddy (see `docs/deploy.md`)
 
@@ -18,7 +22,7 @@ src/
     wedding.go         names, date, venue, events, travel, FAQ, registry, accent: edit here
     site.go            routes, rendering, middleware
     templates/         layout.html, home.html (every section), rsvp, notfound, splash
-    static/            css, fonts, favicon; embedded, served at /static/
+    static/            css, js (garden.js backdrop), fonts, favicon; embedded, served at /static/
 scripts/
   hash-password.sh     bcrypt hash for the splash password
 compose.yaml           production stack on homesrv
@@ -36,7 +40,7 @@ The home page holds every section. `/schedule`, `/travel`, `/faq` and
 ## Dev
 ```sh
 make dev     # full site at http://127.0.0.1:4321; template and CSS edits show on refresh
-             # (?accent=pink previews the other accent)
+             # (?accent=pink previews the other accent; ?brown=ganache|cocoa|mocha the browns)
 make run     # full site at http://127.0.0.1:4321
 make splash  # production behavior: splash gate on, password "dev"
 make test
