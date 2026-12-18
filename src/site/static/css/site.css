@@ -71,8 +71,8 @@ body {
 
 h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.15; margin: 0 0 .5em; text-wrap: balance; }
 h1 { font-size: clamp(2.4rem, 7vw, 3.6rem); }
-h2 { font-size: clamp(1.9rem, 5vw, 2.6rem); }
-h3 { font-size: 1.45rem; }
+h2 { font-size: clamp(2.3rem, 6vw, 3.2rem); }
+h3 { font-size: 1.6rem; }
 p { margin: 0 0 1em; text-wrap: pretty; }
 
 a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
@@ -394,6 +394,13 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 /* sections */
 .section { padding: 3.5rem 0; text-align: center; }
 .page { padding-top: clamp(2.5rem, 8vw, 5rem); min-height: 60vh; }
+/* Short pages (the 404): the body fills the window and the message sits in
+   the middle of the space between the nav and the footer. */
+body:has(.page-center) { display: flex; flex-direction: column; min-height: 100svh; }
+body:has(.page-center) > * { width: 100%; } /* flex would shrink the nav and footer to their content */
+body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; justify-content: center; width: 100%; }
+.page-center { min-height: 0; padding-block: 3rem; }
+.page-center > :last-child { margin-bottom: 0; }
 .divider { text-align: center; color: var(--accent); display: flex; align-items: center; gap: 1rem; }
 .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .quatrefoil { width: .8rem; height: .8rem; vertical-align: middle; color: var(--accent); }
