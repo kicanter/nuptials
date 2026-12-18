@@ -59,22 +59,22 @@ var Details = Wedding{
 		Address: "",
 	},
 	Events: []Event{
-		{Title: "Ceremony", Location: "Garden", Attire: "Garden formal"},
-		{Title: "Cocktail hour", Location: "Terrace"},
-		{Title: "Dinner & dancing", Location: "Hall", Notes: "Dinner, toasts, and dancing into the night."},
+		{Title: "Ceremony", Location: "Garden", Attire: "Formal"},
+		{Title: "Cocktail hour", Location: "Garden"},
+		{Title: "Dinner & dancing", Location: "Tent", Notes: "Dinner, toasts, and dancing."},
 	},
 	Stay: []Note{
-		{Title: "Where to stay", Body: "We'll share a hotel room block here once it's set."},
-		{Title: "Getting there", Body: "Nearest airport, parking, and shuttle details to come."},
+		{Title: "Where to stay", Body: "Hotels or hotel room block blah blah blah."},
+		{Title: "Getting there", Body: "Nearest airport, parking, and/or shuttle details."},
 	},
 	FAQ: []Note{
-		{Title: "Are kids welcome?", Body: "Answer to come."},
-		{Title: "Can I bring a plus-one?", Body: "Your invitation lists everyone in your party. Your RSVP will show who's included."},
-		{Title: "What should I wear?", Body: "Garden formal: think suits or dresses suited to grass and an evening outdoors."},
-		{Title: "Is there parking?", Body: "Answer to come."},
+		{Title: "Are kids welcome?", Body: "yea i guess"},
+		{Title: "Can I bring a plus-one?", Body: "Absolutely not"},
+		{Title: "What should I wear?", Body: "wear a fucken suit"},
+		{Title: "Is there parking?", Body: "no, walk"},
 	},
 	Registry: []Link{
-		{Name: "Registry link to come", URL: ""},
+		{Name: "Registry link to come", URL: "canter.wedding"},
 	},
 	Accent: "blue",
 }
