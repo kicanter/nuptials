@@ -60,8 +60,13 @@ body {
     font: 1.125rem/1.7 var(--text);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
-    /* Fades the page between light and dark when the switch is used. */
-    transition: background-color calc(var(--quick) * 1.5) var(--ease), color calc(var(--quick) * 1.5) var(--ease);
+}
+
+/* The light/dark switch cross-fades the whole page at once (a view
+   transition), so nothing is caught halfway between the two. */
+::view-transition-old(root), ::view-transition-new(root) {
+    animation-duration: calc(var(--quick) * 1.25);
+    animation-timing-function: var(--ease);
 }
 
 h1, h2, h3 { font-family: var(--display); font-weight: 500; line-height: 1.15; margin: 0 0 .5em; text-wrap: balance; }

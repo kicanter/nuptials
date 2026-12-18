@@ -40,8 +40,13 @@ try { for (const k of ["theme", "motion"]) { const v = localStorage.getItem(k); 
 		const system = () => (mq.matches ? ifMatch : otherwise);
 		btn.addEventListener("click", () => {
 			const next = (root.dataset[key] || system()) === ifMatch ? otherwise : ifMatch;
-			if (next === system()) delete root.dataset[key];
-			else root.dataset[key] = next;
+			const apply = () => {
+				if (next === system()) delete root.dataset[key];
+				else root.dataset[key] = next;
+			};
+			// Light/dark cross-fades the whole page where the browser can.
+			if (key === "theme" && document.startViewTransition) document.startViewTransition(apply);
+			else apply();
 			try { next === system() ? localStorage.removeItem(key) : localStorage.setItem(key, next); } catch {}
 		});
 	}

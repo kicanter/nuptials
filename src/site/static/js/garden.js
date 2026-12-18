@@ -132,14 +132,16 @@ void main() {
 	// Resolved colours: body background is the paper, body text the ink, and
 	// the canvas's own CSS colour is the accent.
 	const rgb = (css) => (css.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map((v) => v / 255);
-	let night = 0, nightTarget = 0;
+	let night = 0;
 	function readColors() {
 		const body = getComputedStyle(document.body);
 		const paper = rgb(body.backgroundColor);
 		gl.uniform3fv(U.paper, paper);
 		gl.uniform3fv(U.ink, rgb(body.color));
 		gl.uniform3fv(U.accent, rgb(getComputedStyle(canvas).color));
-		nightTarget = 0.2126 * paper[0] + 0.7152 * paper[1] + 0.0722 * paper[2] < 0.5 ? 1 : 0;
+		// Switch outright: the page's view transition does the cross-fade, and
+		// blending here would draw day light over night paper midway.
+		night = 0.2126 * paper[0] + 0.7152 * paper[1] + 0.0722 * paper[2] < 0.5 ? 1 : 0;
 	}
 
 	// Still under reduced motion or the motion switch, unless switched back on.
@@ -165,21 +167,19 @@ void main() {
 		if (catching || now - last >= 33) {
 			last = now;
 			scroll = catching ? scroll + (target - scroll) * 0.12 : target;
-			night += (nightTarget - night) * 0.08;
-			if (Math.abs(nightTarget - night) < 0.001) night = nightTarget;
 			gl.uniform1f(U.night, night);
 			gl.uniform1f(U.t, clock);
 			gl.uniform1f(U.scroll, scroll);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			canvas.classList.add("on");
 		}
-		if (!document.hidden && (moving() || night !== nightTarget || catching)) raf = requestAnimationFrame(frame);
+		if (!document.hidden && (moving() || catching)) raf = requestAnimationFrame(frame);
 	}
-	const kick = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(frame); } };
+	// Draw on the next frame regardless of the 30fps gate, e.g. after a recolour while paused.
+	const kick = () => { if (!raf) { prev = 0; last = 0; raf = requestAnimationFrame(frame); } };
 
 	resize();
 	readColors();
-	night = nightTarget;
 	kick();
 
 	addEventListener("resize", () => { resize(); kick(); });
