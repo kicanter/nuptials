@@ -224,21 +224,21 @@ body { position: relative; isolation: isolate; }
     @starting-style { #menu:popover-open { opacity: 0; translate: 0 -.75rem; } }
     /* The switches float in the bottom corner, reachable anywhere on the page,
        at a comfortable touch size. */
-    .nav .controls {
+    .nav .controls, .splash-corner .controls {
         position: fixed;
         right: calc(1rem + env(safe-area-inset-right));
         bottom: calc(1rem + env(safe-area-inset-bottom));
         z-index: 20;
         gap: .6rem;
     }
-    .nav .controls .toggle {
+    .nav .controls .toggle, .splash-corner .controls .toggle {
         width: 2.75rem;
         height: 2.75rem;
         background: var(--paper);
         border-color: var(--line);
         box-shadow: 0 .25rem .9rem light-dark(color-mix(in oklab, var(--choc) 20%, transparent), rgb(0 0 0 / .5));
     }
-    .nav .controls .toggle svg { width: 1.15rem; height: 1.15rem; }
+    .nav .controls .toggle svg, .splash-corner .controls .toggle svg { width: 1.15rem; height: 1.15rem; }
     #menu::backdrop {
         background: transparent;
         transition:
