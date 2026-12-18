@@ -126,15 +126,14 @@ body { position: relative; isolation: isolate; }
 .nav {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: .5rem 2rem;
+    align-items: center;
+    gap: .5rem 1.5rem;
     max-width: 64rem;
     margin: 0 auto;
     padding: 1.25rem 1.5rem;
 }
 .nav a { text-decoration: none; }
-.nav-home { font-family: var(--display); font-style: italic; font-size: 1.4rem; }
+.nav-home { font-family: var(--display); font-style: italic; font-size: 1.4rem; margin-right: auto; }
 .nav-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-variant-caps: all-small-caps; letter-spacing: .18em; }
 .nav-links a:hover, .nav-links a:focus-visible { color: var(--muted); }
 /* RSVP stands apart from the section links: same type, framed in a small
@@ -167,10 +166,12 @@ body { position: relative; isolation: isolate; }
     .nav > .nav-rsvp { font-variant-caps: all-small-caps; letter-spacing: .18em; }
     /* Same frame as the RSVP beside it, with a lighter border. */
     .menu-button {
-        padding: 0 .6em .1em;
+        display: inline-grid;
+        place-items: center;
+        padding: .3em .55em;
         border: 1px solid var(--line);
         border-radius: .3rem;
-        line-height: inherit;
+        line-height: 0;
         background: transparent;
         color: var(--ink);
         font: inherit;
@@ -179,6 +180,7 @@ body { position: relative; isolation: isolate; }
         cursor: pointer;
         transition: border-color var(--quick) var(--ease);
     }
+    .menu-button svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
     .menu-button:hover, .menu-button:focus-visible, .menu-button:has(+ #menu:popover-open) { border-color: var(--accent); }
     #menu:popover-open {
         display: flex;
@@ -196,8 +198,29 @@ body { position: relative; isolation: isolate; }
         background: var(--paper);
         color: var(--ink);
         font-size: 1.35rem;
-        box-shadow: 0 1.5rem 3rem -1.5rem color-mix(in oklab, var(--choc-deep) 45%, transparent);
+        /* Casts a shadow onto the page below. Darker in dark mode, where a brown
+           shadow wouldn't show against brown paper. */
+        box-shadow:
+            0 .25rem .75rem light-dark(color-mix(in oklab, var(--choc) 18%, transparent), rgb(0 0 0 / .45)),
+            0 1.25rem 2.5rem -.5rem light-dark(color-mix(in oklab, var(--choc) 28%, transparent), rgb(0 0 0 / .6));
     }
+    /* The switches float in the bottom corner, reachable anywhere on the page,
+       at a comfortable touch size. */
+    .nav .controls {
+        position: fixed;
+        right: calc(1rem + env(safe-area-inset-right));
+        bottom: calc(1rem + env(safe-area-inset-bottom));
+        z-index: 20;
+        gap: .6rem;
+    }
+    .nav .controls .toggle {
+        width: 2.75rem;
+        height: 2.75rem;
+        background: var(--paper);
+        border-color: var(--line);
+        box-shadow: 0 .25rem .9rem light-dark(color-mix(in oklab, var(--choc) 20%, transparent), rgb(0 0 0 / .5));
+    }
+    .nav .controls .toggle svg { width: 1.15rem; height: 1.15rem; }
     #menu::backdrop { background: color-mix(in oklab, var(--choc-deep) 25%, transparent); }
     @media (prefers-reduced-motion: no-preference) {
         :root:not([data-motion="off"]) #menu:popover-open { animation: drop calc(var(--quick) * 1.5) var(--ease); }
