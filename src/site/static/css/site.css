@@ -390,7 +390,6 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .button:hover, .button:focus-visible { background: var(--button-hover-bg); border-color: var(--button-hover-bg); color: var(--button-hover-fg); }
-.button-quiet { background: transparent; color: var(--ink); border-color: var(--accent); }
 
 /* sections */
 .section { padding: 3.5rem 0; text-align: center; }
