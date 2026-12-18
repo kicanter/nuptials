@@ -158,7 +158,9 @@ void main() {
 		// for motion this slow.
 		if (prev && moving()) clock += Math.min(now - prev, 100) / 1000;
 		prev = now;
-		const target = scrollY / innerHeight;
+		// Paused means no motion at all: the scroll offset freezes too, so the
+		// backdrop sits still while the page scrolls over it.
+		const target = moving() ? scrollY / innerHeight : scroll;
 		const catching = Math.abs(target - scroll) > 0.0005;
 		if (catching || now - last >= 33) {
 			last = now;
@@ -171,7 +173,7 @@ void main() {
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			canvas.classList.add("on");
 		}
-		if (!document.hidden && (moving() || night !== nightTarget || Math.abs(scrollY / innerHeight - scroll) > 0.0005)) raf = requestAnimationFrame(frame);
+		if (!document.hidden && (moving() || night !== nightTarget || catching)) raf = requestAnimationFrame(frame);
 	}
 	const kick = () => { if (!raf) { prev = 0; raf = requestAnimationFrame(frame); } };
 
