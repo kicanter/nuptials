@@ -36,6 +36,11 @@ try { const t = localStorage.getItem("theme"); if (t) document.documentElement.d
 </script>
 {{end}}
 
+{{define "backdrop"}}
+<canvas class="garden" aria-hidden="true"></canvas>
+<script src="/static/js/garden.js" defer></script>
+{{end}}
+
 {{define "quatrefoil"}}<svg class="quatrefoil" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><g fill="currentColor"><circle cy="-.9" r=".9"/><circle cx=".9" r=".9"/><circle cy=".9" r=".9"/><circle cx="-.9" r=".9"/></g></svg>{{end}}
 
 {{define "divider"}}<div class="divider" aria-hidden="true">{{template "quatrefoil"}}</div>{{end}}
@@ -47,7 +52,7 @@ try { const t = localStorage.getItem("theme"); if (t) document.documentElement.d
 <title>{{block "title" .}}{{.W.Names}}{{end}}</title>
 </head>
 <body>
-{{block "backdrop" .}}{{end}}
+{{template "backdrop"}}
 <nav class="nav" aria-label="Sections">
 	<a class="nav-home" href="/">{{index .W.Couple 0}} <span class="amp">&amp;</span> {{index .W.Couple 1}}</a>
 	<div class="nav-links">

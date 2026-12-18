@@ -1,16 +1,19 @@
-// Backdrop behind the home page hero. Light mode: dappled sunlight through
-// leaves. Dark mode: soft out-of-focus lights, like a garden reception at night.
-// Colours come from the page's CSS, so the brown, accent and light/dark switch
-// all carry through. Plain WebGL 1, no library.
+// Fixed backdrop behind every page.
+// Day: leaf shadows with golden sun flecks, slow sunbeams, dust motes glinting
+// where they cross a beam. Night: fireflies that wander and blink, over a few
+// faint out-of-focus lights. Layers shift at different rates on scroll, for
+// depth. Colours come from the page's CSS, so the brown, accent and light/dark
+// switch all carry through. Plain WebGL 1, no library.
 (() => {
 	const canvas = document.querySelector(".garden");
-	const gl = canvas && canvas.getContext("webgl", { alpha: false, antialias: false, premultipliedAlpha: false });
-	if (!gl) return; // the CSS fallback gradient stays
+	const gl = canvas && canvas.getContext("webgl", { alpha: false, antialias: false });
+	if (!gl) return; // the CSS fallback stays
 
 	const vert = `attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
 	const frag = `precision mediump float;
-uniform vec2 res; uniform float t, night;
-uniform vec3 paper, accent;
+uniform vec2 res;
+uniform float t, night, scroll;
+uniform vec3 paper, ink, accent;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -24,34 +27,77 @@ float fbm(vec2 p) {
 	return v;
 }
 
+// Wandering particle i: position in screen units (height = 1), parallax by depth.
+vec2 wander(float i, float aspect, float depth) {
+	vec2 h = vec2(hash(vec2(i, 1.3)), hash(vec2(i, 7.1)));
+	vec2 p = h * vec2(aspect, 1.);
+	p += .08 * vec2(sin(t * (.11 + .05 * h.x) + i), cos(t * (.09 + .04 * h.y) + i * 1.7));
+	p.y += scroll * depth;
+	p.y = mod(p.y, 1.2) - .1;
+	return p;
+}
+
 void main() {
+	float aspect = res.x / res.y;
 	vec2 uv = gl_FragCoord.xy / res.y;
+	uv.y = 1. - uv.y; // top-down, so scrolling moves things up
+	// Softer behind the text column in the middle.
+	float edge = mix(.55, 1., smoothstep(.18, .5, abs(uv.x - aspect * .5) / aspect));
 
-	// Day: leaf shadows, domain-warped so the patches drift and sway.
-	vec2 q = uv * 2.2 + vec2(t * .015, -t * .01);
-	vec2 w = vec2(fbm(q + t * .03), fbm(q + 5.2 - t * .025));
-	float leaves = fbm(q + 1.6 * w);
-	float sun = smoothstep(.5, .78, leaves);
-	float shade = smoothstep(.42, .2, leaves);
-	vec3 warm = vec3(1., .93, .8);
-	vec3 day = mix(paper, warm, sun * .55);
-	day = mix(day, accent, shade * .22);
+	// ---- day ----
+	// Canopy: big soft masses of shade. Within them, small sharp flecks of sun
+	// coming through the gaps between leaves, which sway.
+	vec2 lp = uv * 1.5 + vec2(0., scroll * .3);
+	vec2 sway = vec2(fbm(lp + t * .03), fbm(lp + 4. - t * .025));
+	float canopy = smoothstep(.42, .62, fbm(lp + .9 * sway));
+	vec2 hp = uv * 7. + vec2(0., scroll * 1.2) + 1.2 * sway + t * .02;
+	float fleck = smoothstep(.6, .67, fbm(hp)) * canopy;
+	vec3 shade = mix(mix(paper, ink, .05), accent, .2);
+	vec3 gold = vec3(1., .9, .68);
+	vec3 day = mix(paper, shade, canopy * .85 * edge);
+	day = mix(day, gold, fleck * .75 * edge);
 
-	// Night: a few drifting glows over a faint haze.
-	vec3 nightc = paper + accent * .05 * fbm(uv * 1.5 + t * .02);
-	for (int i = 0; i < 9; i++) {
+	// Sunbeams from the top right, swaying.
+	float d = dot(uv, normalize(vec2(.55, 1.)));
+	float beam = .5 + .5 * sin(d * 9. + 1.5 * fbm(vec2(d * 2., t * .05)) + t * .06);
+	beam = smoothstep(.55, 1., beam) * smoothstep(1.1, .1, uv.y);
+	day = mix(day, vec3(1., .94, .8), beam * .3);
+
+	// ---- night ----
+	vec3 nightc = paper * (1. + .25 * fbm(uv * 1.2 + t * .02));
+	// Far bokeh: big, faint, brighter at the rim, slow parallax.
+	for (int i = 0; i < 6; i++) {
 		float fi = float(i);
-		vec2 c = vec2(fract(.13 + fi * .318 + t * .004 * (1. + fi * .1)) * res.x / res.y,
-			.25 + .65 * fract(fi * .618) + .04 * sin(t * .15 + fi * 2.));
-		float r = .035 + .045 * fract(fi * .437);
-		float glow = exp(-pow(length(uv - c) / r, 2.)) * (.7 + .3 * sin(t * (.5 + fi * .07) + fi));
-		vec3 col = mix(vec3(1., .78, .5), accent, step(.7, fract(fi * .29)));
-		nightc += col * glow * .35;
+		vec2 c = wander(fi + 40., aspect, .15);
+		float r = .07 + .07 * hash(vec2(fi, 3.));
+		float dd = length(uv - c);
+		float disc = smoothstep(r, r * .8, dd) * (.8 + .2 * smoothstep(r * .4, r, dd));
+		vec3 col = mix(vec3(1., .8, .55), accent, step(.6, hash(vec2(fi, 9.))));
+		nightc += col * disc * .045;
 	}
 
+	// ---- particles: fireflies at night, dust motes in the beams by day ----
+	vec3 motes = vec3(0.), flies = vec3(0.);
+	for (int i = 0; i < 28; i++) {
+		float fi = float(i);
+		float depth = .3 + .7 * hash(vec2(fi, 5.));
+		vec2 c = wander(fi, aspect, .4 + depth * .6);
+		float dd = length(uv - c);
+		float size = mix(.6, 1.4, depth);
+		float core = exp(-pow(dd / (.0035 * size), 2.));
+		float halo = exp(-pow(dd / (.022 * size), 2.));
+		// Fireflies flash, then rest.
+		float blink = pow(max(0., sin(t * (.7 + .5 * hash(vec2(fi, 2.))) + fi * 2.4)), 8.);
+		flies += vec3(1., .84, .45) * (core * .9 + halo * .35) * (.15 + .85 * blink) * depth;
+		// Motes glint gently and only show in the light.
+		float glint = .5 + .5 * sin(t * .8 + fi * 3.1);
+		motes += vec3(1., .93, .78) * (core * .7 + halo * .12) * glint * depth;
+	}
+	day += motes * (beam * 1.6 + fleck * .5);
+	nightc += flies;
+
 	vec3 color = mix(day, nightc, night);
-	// Grain against banding.
-	color += (hash(gl_FragCoord.xy + t) - .5) / 255.;
+	color += (hash(gl_FragCoord.xy + fract(t)) - .5) / 255.; // against banding
 	gl_FragColor = vec4(color, 1.);
 }`;
 
@@ -71,30 +117,32 @@ void main() {
 	gl.enableVertexAttribArray(0);
 	gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 	const u = (n) => gl.getUniformLocation(prog, n);
-	const uRes = u("res"), uT = u("t"), uNight = u("night"), uPaper = u("paper"), uAccent = u("accent");
+	const U = { res: u("res"), t: u("t"), night: u("night"), scroll: u("scroll"), paper: u("paper"), ink: u("ink"), accent: u("accent") };
 
-	// Soft by design, so render at a fraction of the size and let CSS scale it.
-	const SCALE = 0.35;
+	// Half resolution: the light is soft anyway, and the points stay crisp enough.
+	const SCALE = 0.5;
 	function resize() {
 		canvas.width = Math.max(1, Math.round(canvas.clientWidth * SCALE));
 		canvas.height = Math.max(1, Math.round(canvas.clientHeight * SCALE));
 		gl.viewport(0, 0, canvas.width, canvas.height);
-		gl.uniform2f(uRes, canvas.width, canvas.height);
+		gl.uniform2f(U.res, canvas.width, canvas.height);
 	}
 
-	// Resolved colours: the canvas's CSS colour is the accent, the body's
-	// background is the paper.
+	// Resolved colours: body background is the paper, body text the ink, and
+	// the canvas's own CSS colour is the accent.
 	const rgb = (css) => (css.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map((v) => v / 255);
 	let night = 0, nightTarget = 0;
 	function readColors() {
-		const paper = rgb(getComputedStyle(document.body).backgroundColor);
-		gl.uniform3fv(uPaper, paper);
-		gl.uniform3fv(uAccent, rgb(getComputedStyle(canvas).color));
+		const body = getComputedStyle(document.body);
+		const paper = rgb(body.backgroundColor);
+		gl.uniform3fv(U.paper, paper);
+		gl.uniform3fv(U.ink, rgb(body.color));
+		gl.uniform3fv(U.accent, rgb(getComputedStyle(canvas).color));
 		nightTarget = 0.2126 * paper[0] + 0.7152 * paper[1] + 0.0722 * paper[2] < 0.5 ? 1 : 0;
 	}
 
 	const still = matchMedia("(prefers-reduced-motion: reduce)");
-	let visible = true, raf = 0, last = 0;
+	let raf = 0, last = 0;
 	const start = performance.now();
 
 	function frame(now) {
@@ -103,12 +151,13 @@ void main() {
 			last = now;
 			night += (nightTarget - night) * 0.08;
 			if (Math.abs(nightTarget - night) < 0.001) night = nightTarget;
-			gl.uniform1f(uNight, night);
-			gl.uniform1f(uT, still.matches ? 40 : (now - start) / 1000);
+			gl.uniform1f(U.night, night);
+			gl.uniform1f(U.t, still.matches ? 40 : (now - start) / 1000);
+			gl.uniform1f(U.scroll, scrollY / innerHeight);
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			canvas.classList.add("on");
 		}
-		if (visible && !document.hidden && (!still.matches || night !== nightTarget)) raf = requestAnimationFrame(frame);
+		if (!document.hidden && (!still.matches || night !== nightTarget)) raf = requestAnimationFrame(frame);
 	}
 	const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
@@ -117,8 +166,8 @@ void main() {
 	night = nightTarget;
 	kick();
 
-	new ResizeObserver(() => { resize(); kick(); }).observe(canvas);
-	new IntersectionObserver(([e]) => { visible = e.isIntersecting; kick(); }).observe(canvas);
+	addEventListener("resize", () => { resize(); kick(); });
+	addEventListener("scroll", kick, { passive: true }); // redraw on scroll even when still
 	document.addEventListener("visibilitychange", kick);
 	still.addEventListener("change", kick);
 	const recolor = () => { readColors(); kick(); };

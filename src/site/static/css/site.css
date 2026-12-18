@@ -86,21 +86,21 @@ html::after {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Home page backdrop: garden.js draws dappled light (day) or drifting glows
-   (night). Until it does, or without WebGL, a soft gradient stands in. */
+/* Backdrop behind every page: garden.js draws leaf light by day and
+   fireflies by night, pinned while the page scrolls over it. Until it does, or
+   without WebGL, a soft gradient stands in. */
 body { position: relative; isolation: isolate; }
 .garden {
-    position: absolute;
-    inset: 0 0 auto 0;
+    position: fixed;
+    inset: 0;
     z-index: -1;
     width: 100%;
-    height: min(115vh, 64rem);
+    height: 100lvh; /* the large viewport, so mobile toolbars don't resize it */
     color: var(--accent); /* garden.js reads the accent from here */
     background:
-        radial-gradient(40% 35% at 30% 25%, color-mix(in oklab, #fff0d6 55%, var(--paper)), transparent),
-        radial-gradient(35% 30% at 72% 40%, var(--tint), transparent),
+        radial-gradient(40% 35% at 25% 20%, color-mix(in oklab, #f5d9a8 35%, var(--paper)), transparent),
+        radial-gradient(35% 30% at 75% 60%, var(--tint), transparent),
         var(--paper);
-    mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 
 /* nav */
