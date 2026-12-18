@@ -42,7 +42,7 @@ The home page holds every section. `/schedule`, `/travel`, `/faq` and
 ## Dev
 ```sh
 make dev     # full site at http://127.0.0.1:4321; template and CSS edits show on refresh
-             # (?accent=pink previews the other accent; ?brown=ganache|cocoa|mocha the browns)
+             # (?accent=blue previews the powder blue; ?brown=ganache|cocoa|mocha the browns)
 make run     # full site at http://127.0.0.1:4321
 make splash  # production behavior: splash gate on, password "dev"
 make test

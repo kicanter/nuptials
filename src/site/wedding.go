@@ -17,7 +17,7 @@ type Wedding struct {
 	Stay     []Note  // travel and hotel notes
 	FAQ      []Note
 	Registry []Link
-	// Accent is "blue" (powder blue) or "pink" (blush).
+	// Accent is "pink" (blush, the default) or "blue" (powder blue).
 	Accent string
 }
 
@@ -79,7 +79,7 @@ var Details = Wedding{
 	Registry: []Link{
 		{Name: "Registry link to come", URL: "canter.wedding"},
 	},
-	Accent: "blue",
+	Accent: "pink",
 }
 
 func mustLoadLocation(name string) *time.Location {

@@ -93,7 +93,7 @@ type pageData struct {
 
 func (s *Site) data(r *http.Request) pageData {
 	d := pageData{W: Details, Sections: sections, Accent: Details.Accent}
-	// Preview locally with ?accent=pink and ?brown=ganache|cocoa|mocha.
+	// Preview locally with ?accent=blue and ?brown=ganache|cocoa|mocha.
 	if s.dev && r != nil {
 		if a := r.URL.Query().Get("accent"); a != "" {
 			d.Accent = a

@@ -20,7 +20,7 @@
     --ink: light-dark(var(--choc), var(--cream));
     --muted: light-dark(color-mix(in oklab, var(--choc) 55%, var(--ivory)), color-mix(in oklab, var(--cream) 65%, var(--choc-deep)));
     --line: light-dark(color-mix(in oklab, var(--choc) 12%, var(--ivory)), color-mix(in oklab, var(--cream) 14%, var(--choc-deep)));
-    --accent: light-dark(#a3c4e0, #aecbe3); /* powder blue */
+    --accent: light-dark(#e8b9bf, #efc6cb); /* blush pink */
     --tint: color-mix(in oklab, var(--accent) 30%, var(--paper));
     --button-bg: light-dark(var(--choc), var(--accent));
     --button-fg: light-dark(var(--ivory), var(--choc-deep));
@@ -45,7 +45,7 @@
 [data-brown="ganache"] { --choc: #3e2a20; --choc-deep: #251a15; }
 [data-brown="cocoa"] { --choc: #5b4237; --choc-deep: #3a2a23; }
 [data-brown="mocha"] { --choc: #725a4c; --choc-deep: #4a382f; }
-[data-accent="pink"] { --accent: light-dark(#e3b5bb, #ebc4c9); }
+[data-accent="blue"] { --accent: light-dark(#a3c4e0, #aecbe3); } /* powder blue */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -89,7 +89,7 @@ a:hover { text-decoration-thickness: 2px; }
 a:not([class]):focus-visible { border-radius: 2px; }
 
 /* Selected text: a wash of the accent, like a highlighter in the palette.
-   Blue over dark brown turns gray, so in dark mode it's the accent itself
+   A pastel over dark brown turns muddy, so in dark mode it's the accent itself
    with dark text, the same pairing as the dark-mode buttons. */
 :root {
     --selection: light-dark(color-mix(in oklab, var(--accent) 50%, var(--ivory)), var(--accent));
