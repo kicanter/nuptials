@@ -340,14 +340,16 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 /* buttons */
 .button {
     display: inline-block;
-    padding: .7rem 1.9rem;
+    padding: .7rem 1.9rem .8rem;
     border: 1px solid var(--button-bg);
-    border-radius: 999px;
+    /* The same softly squared corners as the nav RSVP. */
+    border-radius: .3rem;
     background: var(--button-bg);
     color: var(--button-fg);
     font: inherit;
+    font-weight: 600;
     font-variant-caps: all-small-caps;
-    letter-spacing: .2em;
+    letter-spacing: .16em;
     text-decoration: none;
     cursor: pointer;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
@@ -415,7 +417,7 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     font: inherit;
     padding: .6rem 1.1rem;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: .3rem;
     background: transparent;
     color: var(--ink);
     transition: border-color var(--quick) var(--ease);
