@@ -114,7 +114,7 @@ input { caret-color: var(--accent); }
 .eyebrow {
     font-variant-caps: all-small-caps;
     letter-spacing: .22em;
-    font-size: 1rem;
+    font-size: 1.5rem;
     color: var(--muted);
     margin-bottom: .75rem;
 }
