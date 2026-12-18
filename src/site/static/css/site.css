@@ -461,4 +461,9 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     transition: border-color var(--quick) var(--ease);
 }
 .splash input:hover, .splash input:focus { border-color: var(--accent); outline: none; }
+/* Phones: the box and button stack, one width, with room between them. */
+@media (max-width: 45.99rem) {
+    .splash form { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 1.1rem; width: min(100% - 3rem, 18rem); }
+    .splash input { width: 100%; }
+}
 .splash-error { color: var(--muted); font-style: italic; margin: -1.5rem 0 0; }
