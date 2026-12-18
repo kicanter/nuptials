@@ -24,6 +24,8 @@
     --tint: color-mix(in oklab, var(--accent) 30%, var(--paper));
     --button-bg: light-dark(var(--choc), var(--accent));
     --button-fg: light-dark(var(--ivory), var(--choc-deep));
+    --button-hover-bg: light-dark(var(--accent), var(--cream));
+    --button-hover-fg: light-dark(var(--choc), var(--choc-deep));
 
     --display: "Cormorant", "Cormorant Garamond", Georgia, serif;
     --text: "EB Garamond", Garamond, Georgia, serif;
@@ -119,7 +121,20 @@ body { position: relative; isolation: isolate; }
 .nav-home { font-family: var(--display); font-style: italic; font-size: 1.4rem; }
 .nav-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-variant-caps: all-small-caps; letter-spacing: .18em; }
 .nav-links a:hover, .nav-links a:focus-visible { color: var(--muted); }
-.nav-rsvp { border-bottom: 1px solid var(--accent); }
+/* RSVP stands apart from the section links as a small filled pill. */
+.nav .nav-rsvp {
+    padding: .15rem 1rem .25rem;
+    border: 1px solid var(--button-bg);
+    border-radius: 999px;
+    background: var(--button-bg);
+    color: var(--button-fg);
+    transition: background-color .2s, border-color .2s, color .2s;
+}
+.nav .nav-rsvp:hover, .nav .nav-rsvp:focus-visible {
+    background: var(--button-hover-bg);
+    border-color: var(--button-hover-bg);
+    color: var(--button-hover-fg);
+}
 .nav-links { align-items: center; }
 
 /* Wide screens: the links sit inline, so undo the popover's own styling. */
@@ -251,9 +266,9 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     letter-spacing: .2em;
     text-decoration: none;
     cursor: pointer;
-    transition: opacity .2s;
+    transition: background-color .2s, border-color .2s, color .2s;
 }
-.button:hover { opacity: .85; }
+.button:hover, .button:focus-visible { background: var(--button-hover-bg); border-color: var(--button-hover-bg); color: var(--button-hover-fg); }
 .button-quiet { background: transparent; color: var(--ink); border-color: var(--accent); }
 
 /* sections */
