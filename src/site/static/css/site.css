@@ -254,6 +254,14 @@ body { position: relative; isolation: isolate; }
     }
     #menu:popover-open { display: flex; opacity: 1; translate: 0 0; }
     @starting-style { #menu:popover-open { opacity: 0; translate: 0 -.75rem; } }
+    /* The panel's RSVP: the bar's oval scaled to the panel's larger type, sized
+       in em so the word stays centered in it. */
+    #menu .nav-rsvp {
+        display: inline-flex;
+        height: 2.1em;
+        padding: 0 calc(1em - .18em) .2em 1em;
+        border-radius: 1.05em / 50%;
+    }
     /* The switches float in the bottom corner, reachable anywhere on the page,
        at a comfortable touch size. */
     .nav .controls, .splash-corner .controls {
