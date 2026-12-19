@@ -22,10 +22,6 @@
     --line: light-dark(color-mix(in oklab, var(--choc) 12%, var(--ivory)), color-mix(in oklab, var(--cream) 14%, var(--choc-deep)));
     --accent: light-dark(#e8b9bf, #efc6cb); /* blush pink */
     --tint: color-mix(in oklab, var(--accent) 30%, var(--paper));
-    --button-bg: light-dark(var(--choc), var(--accent));
-    --button-fg: light-dark(var(--ivory), var(--choc-deep));
-    --button-hover-bg: light-dark(var(--accent), var(--cream));
-    --button-hover-fg: light-dark(var(--choc), var(--choc-deep));
 
     --display: "Cormorant", "Cormorant Garamond", Georgia, serif;
     --text: "EB Garamond", Garamond, Georgia, serif;
@@ -376,24 +372,24 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     margin: 4rem 0;
 }
 
-/* buttons */
+/* buttons: the header RSVP, larger. An ink outline in the soft oval, the same
+   type as the nav links, filled with ink on hover. */
 .button {
     display: inline-block;
     padding: .6rem 2.4rem .7rem;
-    border: 1px solid var(--button-bg);
+    border: 1px solid var(--ink);
     /* A soft oval: elliptical ends, rounder than a rectangle but not a pill. */
     border-radius: 1.4rem / 50%;
-    background: var(--button-bg);
-    color: var(--button-fg);
+    background: transparent;
+    color: var(--ink);
     font: inherit;
-    font-weight: 600;
     font-variant-caps: all-small-caps;
-    letter-spacing: .16em;
+    letter-spacing: .18em;
     text-decoration: none;
     cursor: pointer;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.button:hover, .button:focus-visible { background: var(--button-hover-bg); border-color: var(--button-hover-bg); color: var(--button-hover-fg); }
+.button:hover, .button:focus-visible { background: var(--ink); color: var(--paper); }
 
 /* sections */
 .section { padding: 3.5rem 0; text-align: center; }
