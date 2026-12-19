@@ -61,7 +61,11 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 	mux := http.NewServeMux()
 
 	static, _ := fs.Sub(s.fs, "static")
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
+	var files http.Handler = http.StripPrefix("/static/", http.FileServerFS(static))
+	if s.dev {
+		files = noCache(files)
+	}
+	mux.Handle("GET /static/", files)
 
 	mux.HandleFunc("GET /{$}", s.page("home", http.StatusOK))
 	mux.HandleFunc("GET /rsvp", s.page("rsvp", http.StatusOK))
@@ -255,5 +259,14 @@ func (s *Site) logRequests(next http.Handler) http.Handler {
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
 		s.log.Info("request", "method", r.Method, "path", r.URL.Path, "status", rec.status, "dur", time.Since(start))
+	})
+}
+
+// noCache makes the browser check back for every file, so edits on disk show
+// on a plain reload in dev.
+func noCache(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		h.ServeHTTP(w, r)
 	})
 }
