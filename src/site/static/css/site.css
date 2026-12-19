@@ -233,7 +233,9 @@ body { position: relative; isolation: isolate; }
         width: 100%;
         height: auto;
         margin: 0;
-        padding: 4.5rem 1.5rem 2.5rem;
+        /* It covers the bar, so the links sit evenly between its top and bottom; small
+           caps leave room atop the first line, so less padding above. */
+        padding: 1.9rem 1.5rem 2.75rem;
         border: 0;
         border-bottom: 1px solid var(--line);
         background: var(--paper);
@@ -254,6 +256,9 @@ body { position: relative; isolation: isolate; }
     }
     #menu:popover-open { display: flex; opacity: 1; translate: 0 0; }
     @starting-style { #menu:popover-open { opacity: 0; translate: 0 -.75rem; } }
+    /* Letter-spacing trails each word's last letter; pull it back so the
+       words, not their boxes, are centered. */
+    #menu a:not(.nav-rsvp) { margin-inline-end: -.18em; }
     /* The panel's RSVP: the bar's oval scaled to the panel's larger type, sized
        in em so the word stays centered in it. */
     #menu .nav-rsvp {
