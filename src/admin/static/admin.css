@@ -47,7 +47,13 @@ td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .admin-nav a { text-decoration: none; font-variant-caps: all-small-caps; letter-spacing: .16em; }
 .admin-nav a.brand { font-variant-caps: normal; letter-spacing: 0; }
 .admin-nav a:hover { color: var(--muted); }
-.admin-nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: .45em; }
+/* The current page is underlined by a drawn line rather than text-decoration,
+   which would run on under the letter-spacing after the last letter. */
+.admin-nav a[aria-current="page"] { position: relative; }
+.admin-nav a[aria-current="page"]::after {
+    content: ""; position: absolute; left: 0; right: .16em; bottom: -.3em;
+    border-bottom: 2px solid var(--accent);
+}
 .admin-nav a.soon { color: var(--muted); }
 .section-title { margin: 2.5rem 0 1rem; font-size: 1.5rem; }
 .recent { list-style: none; margin: 0; padding: 0; }
