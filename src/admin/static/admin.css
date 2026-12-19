@@ -1,0 +1,54 @@
+/* Admin only: wider, denser, and plain. The site's colors and type carry over
+   from site.css, which loads first. */
+body { font-size: 1rem; }
+.admin { max-width: 72rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+.admin-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; margin-bottom: 2rem; }
+.admin-head h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.actions form { display: flex; gap: .5rem; align-items: center; }
+.actions input[type=file] { font: inherit; font-size: .9rem; max-width: 16rem; color: var(--muted); }
+.actions input[type=file]::file-selector-button {
+    margin-right: .75rem; padding: .4rem 1.1rem .5rem; font: inherit; color: var(--ink); cursor: pointer;
+    background: transparent; border: 1px solid var(--ink); border-radius: 1rem / 50%;
+    transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+.actions input[type=file]::file-selector-button:hover { background: var(--ink); color: var(--paper); }
+.actions .button { padding: .45rem 1.4rem .55rem; }
+.notice { padding: .8rem 1.1rem; border-radius: .5rem; background: var(--tint); margin: 0 0 1.5rem; }
+.notice.error { background: color-mix(in oklab, #c0392b 14%, var(--paper)); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem; margin: 0 0 1rem; }
+.stat { padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--paper); }
+.stat b { display: block; margin-bottom: .35rem; font-family: var(--display); font-weight: 500; font-size: 2.2rem; line-height: 1; font-variant-numeric: lining-nums; }
+.stat span { display: block; line-height: 1.35; color: var(--muted); font-variant-caps: all-small-caps; letter-spacing: .12em; }
+.meals { color: var(--muted); margin: 0 0 2rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; vertical-align: top; padding: .65rem .75rem; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .12em; color: var(--muted); }
+td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.guests { list-style: none; margin: 0; padding: 0; }
+.chip { display: inline-block; min-width: 4.2rem; margin-left: .4rem; padding: 0 .5rem; border-radius: 1rem / 50%; font-size: .8rem; text-align: center; background: var(--line); color: var(--muted); }
+.chip.yes { background: var(--accent); color: var(--choc-deep); }
+.chip.no { background: transparent; border: 1px solid var(--line); }
+.detail { color: var(--muted); font-size: .9rem; }
+.empty { padding: 2rem; border: 1px dashed var(--line); border-radius: .6rem; }
+.empty pre { overflow-x: auto; padding: 1rem; background: var(--tint); border-radius: .4rem; font-size: .85rem; }
+@media (max-width: 45.99rem) {
+    thead { display: none; }
+    tr { display: block; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+    td { display: block; border: 0; padding: .15rem 0; }
+    td.num { text-align: left; }
+    td.num::before { content: "Seats: "; color: var(--muted); }
+}
+
+/* Top nav: one link per tool. Tools not built yet are dimmed. */
+.admin-nav { border-bottom: 1px solid var(--line); }
+.admin-nav-inner { max-width: 72rem; margin: 0 auto; padding: 1rem 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; }
+.admin-nav .brand { margin-right: auto; font-family: var(--display); font-style: italic; font-size: 1.3rem; text-decoration: none; }
+.admin-nav a { text-decoration: none; font-variant-caps: all-small-caps; letter-spacing: .16em; }
+.admin-nav a.brand { font-variant-caps: normal; letter-spacing: 0; }
+.admin-nav a:hover { color: var(--muted); }
+.admin-nav a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: .45em; }
+.admin-nav a.soon { color: var(--muted); }
+.section-title { margin: 2.5rem 0 1rem; font-size: 1.5rem; }
+.recent { list-style: none; margin: 0; padding: 0; }
+.recent li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }

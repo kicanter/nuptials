@@ -1,0 +1,43 @@
+{{define "actions"}}
+<div class="actions">
+	<form method="post" action="/import" enctype="multipart/form-data">
+		<input type="file" name="csv" accept=".csv,text/csv" required aria-label="Guest list CSV">
+		<button class="button" type="submit">Import</button>
+	</form>
+	{{if .Parties}}<a class="button" href="/export.csv">Export CSV</a>{{end}}
+</div>
+{{end}}
+
+{{define "content"}}
+{{if .Parties}}
+<table>
+	<thead><tr><th>Invitation</th><th>Guests</th><th>Seats</th><th>Email</th><th>Replied</th></tr></thead>
+	<tbody>
+	{{range .Parties}}
+	<tr>
+		<td>{{.Name}}{{with .Note}}<div class="detail">“{{.}}”</div>{{end}}</td>
+		<td>
+			<ul class="guests">
+			{{range .Guests}}
+				<li>{{.Name}}{{if .Child}} <span class="detail">(child)</span>{{end}} {{template "chip" .}}</li>
+			{{end}}
+			{{with open .}}<li class="detail">+{{.}} open {{plural . "seat" "seats"}}</li>{{end}}
+			</ul>
+		</td>
+		<td class="num">{{.MaxGuests}}</td>
+		<td>{{with .Email}}<a href="mailto:{{.}}">{{.}}</a>{{end}}</td>
+		<td>{{day .RespondedAt}}</td>
+	</tr>
+	{{end}}
+	</tbody>
+</table>
+{{else}}
+<div class="empty">
+	<h2>No guests yet</h2>
+	<p>Import the guest list as a CSV, one row per invitation. Separate guests with semicolons. <code>max</code> is the seats on the invitation; set it above the named guests to allow plus-ones. Email is optional. Importing again only adds invitations that aren't on the list yet.</p>
+	<pre>party,guests,max,email
+The Smith family,Jane Smith; John Smith; Max Smith,3,jane@example.com
+Alex Doe,Alex Doe,2,</pre>
+</div>
+{{end}}
+{{end}}

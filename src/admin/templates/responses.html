@@ -1,0 +1,29 @@
+{{define "content"}}
+{{template "stats" .Totals}}
+
+<h2 class="section-title">Attending</h2>
+{{with .Attending}}
+<table>
+	<thead><tr><th>Guest</th><th>Invitation</th><th>Meal</th><th>Dietary needs</th></tr></thead>
+	<tbody>
+	{{range .}}
+	<tr>
+		<td>{{.Guest.Name}}{{if .Guest.Child}} <span class="detail">(child)</span>{{end}}</td>
+		<td>{{.Party}}</td>
+		<td>{{.Guest.Meal}}</td>
+		<td>{{.Guest.Dietary}}</td>
+	</tr>
+	{{end}}
+	</tbody>
+</table>
+{{else}}
+<p class="muted">Nobody has said yes yet.</p>
+{{end}}
+
+{{with .Declined}}
+<h2 class="section-title">Declined</h2>
+<ul class="recent">
+	{{range .}}<li><span>{{.Guest.Name}}</span><span class="detail">{{.Party}}</span></li>{{end}}
+</ul>
+{{end}}
+{{end}}

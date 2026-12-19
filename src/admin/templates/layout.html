@@ -1,0 +1,48 @@
+{{define "layout"}}<!doctype html>
+<html lang="en" data-accent="pink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=3">
+<link rel="stylesheet" href="/static/css/site.css">
+<link rel="stylesheet" href="/admin.css">
+<title>{{.Title}} · Admin · {{.Names}}</title>
+</head>
+<body>
+<nav class="admin-nav" aria-label="Admin">
+	<div class="admin-nav-inner">
+		<a class="brand" href="/">{{.Names}}</a>
+		{{range .Nav}}<a href="{{.Path}}"{{if eq .Path $.Path}} aria-current="page"{{end}}{{if .Soon}} class="soon"{{end}}>{{.Label}}</a>{{end}}
+	</div>
+</nav>
+<main class="admin">
+	<header class="admin-head">
+		<div>
+			<p class="eyebrow">Admin</p>
+			<h1>{{.Title}}</h1>
+		</div>
+		{{block "actions" .}}{{end}}
+	</header>
+	{{with .Flash}}<p class="notice" role="status">{{.}}</p>{{end}}
+	{{with .Error}}<p class="notice error" role="alert">{{.}}</p>{{end}}
+	{{block "content" .}}{{end}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "stats"}}
+<section class="stats" aria-label="Totals">
+	<div class="stat"><b>{{.Attending}}</b><span>attending</span></div>
+	<div class="stat"><b>{{.Declined}}</b><span>declined</span></div>
+	<div class="stat"><b>{{.Awaiting}}</b><span>awaiting reply</span></div>
+	<div class="stat"><b>{{.Responded}}/{{.Parties}}</b><span>invitations answered ({{pct .Responded .Parties}}%)</span></div>
+	<div class="stat"><b>{{.Seats}}</b><span>seats offered</span></div>
+	<div class="stat"><b>{{.Children}}</b><span>children attending</span></div>
+</section>
+{{if .Meals}}<p class="meals">Meals: {{range $i, $m := .Meals}}{{if $i}} · {{end}}{{$m.N}} {{$m.Name}}{{end}}</p>{{end}}
+{{end}}
+
+{{define "chip"}}<span class="chip {{.Status}}">{{with .Status}}{{if eq . "yes"}}attending{{else}}declined{{end}}{{else}}no reply{{end}}</span>{{end}}

@@ -1,5 +1,6 @@
-// Package admin is the couple's private view of the guest list: totals, every
-// party and guest, and CSV import and export.
+// Package admin is the couple's private tools: an overview, the guest list
+// (with CSV import and export), responses, and, as they're built, seating,
+// gifts and email. One page per tool, sharing a nav.
 //
 // It has no login of its own. It runs on a separate listener that never faces
 // the internet: a Unix socket on the server, reached through an SSH tunnel, or
@@ -18,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,8 +27,23 @@ import (
 	"nuptials/src/store"
 )
 
-//go:embed templates
+//go:embed templates static
 var embedded embed.FS
+
+// A page in the admin nav. Pages with Soon set aren't built yet; they show
+// what's planned.
+type navItem struct {
+	Path, Label, Soon string
+}
+
+var nav = []navItem{
+	{"/", "Overview", ""},
+	{"/guests", "Guests", ""},
+	{"/responses", "Responses", ""},
+	{"/seating", "Seating", "Tables with their shape and capacity, guests assigned to them with households kept together, and printable table lists and place cards. Once the venue and its layout are known."},
+	{"/gifts", "Gifts", "What each household gave, and whether you've sent a thank-you note. It can import what the registry reports purchased."},
+	{"/email", "Email", "Confirmations, reminders to households that haven't replied, and updates to everyone or just those attending, sent through Amazon SES. Every send is logged."},
+}
 
 type Admin struct {
 	log    *slog.Logger
@@ -50,7 +67,17 @@ func New(log *slog.Logger, st *store.Store, static fs.FS, names string, dev bool
 func (a *Admin) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(a.static)))
-	mux.HandleFunc("GET /{$}", a.dashboard)
+	mux.HandleFunc("GET /admin.css", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, a.fs, "static/admin.css")
+	})
+	mux.HandleFunc("GET /{$}", a.overview)
+	mux.HandleFunc("GET /guests", a.guests)
+	mux.HandleFunc("GET /responses", a.responses)
+	for _, item := range nav {
+		if item.Soon != "" {
+			mux.HandleFunc("GET "+item.Path, a.soon(item))
+		}
+	}
 	mux.HandleFunc("POST /import", a.importCSV)
 	mux.HandleFunc("GET /export.csv", a.exportCSV)
 	return guard(mux)
@@ -106,28 +133,87 @@ func sameOrigin(r *http.Request) bool {
 	return false
 }
 
-type dashboardData struct {
-	Names   string
-	Parties []store.Party
-	Totals  store.Totals
-	Flash   string
-	Error   string
+// pageData is what every page gets; each page fills in what it shows.
+type pageData struct {
+	Names, Path, Title string
+	Nav                []navItem
+	Flash, Error       string
+
+	Parties   []store.Party
+	Totals    store.Totals
+	Recent    []store.Party // overview: latest replies first
+	Attending []guestRow    // responses
+	Declined  []guestRow
+	Soon      string // pages not built yet: what's planned
 }
 
-func (a *Admin) dashboard(w http.ResponseWriter, r *http.Request) {
+type guestRow struct {
+	Party string
+	Guest store.Guest
+}
+
+func (a *Admin) page(r *http.Request, path, title string) pageData {
+	q := r.URL.Query()
+	return pageData{Names: a.names, Path: path, Title: title, Nav: nav, Flash: q.Get("flash"), Error: q.Get("error")}
+}
+
+// load fills in the guest list and its totals.
+func (a *Admin) load(w http.ResponseWriter, r *http.Request, d *pageData) bool {
 	parties, err := a.store.Parties(r.Context())
 	if err != nil {
 		a.fail(w, err)
+		return false
+	}
+	d.Parties, d.Totals = parties, store.Tally(parties)
+	return true
+}
+
+func (a *Admin) overview(w http.ResponseWriter, r *http.Request) {
+	d := a.page(r, "/", "Overview")
+	if !a.load(w, r, &d) {
 		return
 	}
-	q := r.URL.Query()
-	a.render(w, "dashboard", dashboardData{
-		Names:   a.names,
-		Parties: parties,
-		Totals:  store.Tally(parties),
-		Flash:   q.Get("flash"),
-		Error:   q.Get("error"),
-	})
+	for _, p := range d.Parties {
+		if !p.RespondedAt.IsZero() {
+			d.Recent = append(d.Recent, p)
+		}
+	}
+	slices.SortFunc(d.Recent, func(x, y store.Party) int { return y.RespondedAt.Compare(x.RespondedAt) })
+	d.Recent = d.Recent[:min(len(d.Recent), 10)]
+	a.render(w, "overview", d)
+}
+
+func (a *Admin) guests(w http.ResponseWriter, r *http.Request) {
+	d := a.page(r, "/guests", "Guests")
+	if a.load(w, r, &d) {
+		a.render(w, "guests", d)
+	}
+}
+
+func (a *Admin) responses(w http.ResponseWriter, r *http.Request) {
+	d := a.page(r, "/responses", "Responses")
+	if !a.load(w, r, &d) {
+		return
+	}
+	for _, p := range d.Parties {
+		for _, g := range p.Guests {
+			switch g.Status() {
+			case "yes":
+				d.Attending = append(d.Attending, guestRow{p.Name, g})
+			case "no":
+				d.Declined = append(d.Declined, guestRow{p.Name, g})
+			}
+		}
+	}
+	a.render(w, "responses", d)
+}
+
+func (a *Admin) soon(item navItem) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		d := a.page(r, item.Path, item.Label)
+		d.Soon = item.Soon
+		a.render(w, "soon", d)
+	}
 }
 
 func (a *Admin) importCSV(w http.ResponseWriter, r *http.Request) {
@@ -167,10 +253,10 @@ func (a *Admin) exportCSV(w http.ResponseWriter, r *http.Request) {
 	w.Write(buf.Bytes())
 }
 
-// back redirects to the dashboard with a message (post/redirect/get, so a
+// back redirects to the guest list with a message (post/redirect/get, so a
 // refresh doesn't import twice).
 func back(w http.ResponseWriter, r *http.Request, kind, msg string) {
-	http.Redirect(w, r, "/?"+url.Values{kind: {msg}}.Encode(), http.StatusSeeOther)
+	http.Redirect(w, r, "/guests?"+url.Values{kind: {msg}}.Encode(), http.StatusSeeOther)
 }
 
 func (a *Admin) fail(w http.ResponseWriter, err error) {
@@ -202,14 +288,14 @@ func plural(n int, one, many string) string {
 	return many
 }
 
-func (a *Admin) render(w http.ResponseWriter, name string, data any) {
-	t, err := template.New("").Funcs(funcs).ParseFS(a.fs, "templates/"+name+".html")
+func (a *Admin) render(w http.ResponseWriter, name string, data pageData) {
+	t, err := a.parse(name)
 	if err != nil {
 		a.fail(w, err)
 		return
 	}
 	var buf bytes.Buffer
-	if err := t.ExecuteTemplate(&buf, name, data); err != nil {
+	if err := t.ExecuteTemplate(&buf, "layout", data); err != nil {
 		a.fail(w, err)
 		return
 	}
@@ -217,8 +303,18 @@ func (a *Admin) render(w http.ResponseWriter, name string, data any) {
 	w.Write(buf.Bytes())
 }
 
-// Check parses the templates, so a broken one fails at startup.
+// parse reads the layout with one page, fresh each time: it's cheap, and in
+// dev it means edits show up on refresh.
+func (a *Admin) parse(name string) (*template.Template, error) {
+	return template.New("").Funcs(funcs).ParseFS(a.fs, "templates/layout.html", "templates/"+name+".html")
+}
+
+// Check parses every page, so a broken template fails at startup.
 func (a *Admin) Check() error {
-	_, err := template.New("").Funcs(funcs).ParseFS(a.fs, "templates/*.html")
-	return err
+	for _, name := range []string{"overview", "guests", "responses", "soon"} {
+		if _, err := a.parse(name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
