@@ -171,14 +171,13 @@ body { position: relative; isolation: isolate; }
     /* Small capitals have no ascenders, so centring the line box leaves them
        low; the extra bottom padding lifts them onto the centerline. */
     padding: 0 calc(.9em - .18em) .2em .9em;
-    border: 1px solid currentColor;
+    border: 1px solid var(--accent);
     border-radius: .94rem / 50%;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .nav .nav-rsvp:hover, .nav .nav-rsvp:focus-visible {
-    background: var(--ink);
-    border-color: var(--ink);
-    color: var(--paper);
+    background: var(--accent);
+    color: var(--choc-deep);
 }
 .nav-links { align-items: center; }
 
@@ -372,12 +371,13 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     margin: 4rem 0;
 }
 
-/* buttons: the header RSVP, larger. An ink outline in the soft oval, the same
-   type as the nav links, filled with ink on hover. */
+/* buttons: the header RSVP, larger. An accent outline in the soft oval, the
+   same type as the nav links, filled with the accent on hover. The words stay
+   ink: pink text on the light paper would be too faint to read. */
 .button {
     display: inline-block;
     padding: .6rem 2.4rem .7rem;
-    border: 1px solid var(--ink);
+    border: 1px solid var(--accent);
     /* A soft oval: elliptical ends, rounder than a rectangle but not a pill. */
     border-radius: 1.4rem / 50%;
     background: transparent;
@@ -389,7 +389,7 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     cursor: pointer;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.button:hover, .button:focus-visible { background: var(--ink); color: var(--paper); }
+.button:hover, .button:focus-visible { background: var(--accent); color: var(--choc-deep); }
 
 /* sections */
 .section { padding: 3.5rem 0; text-align: center; }
