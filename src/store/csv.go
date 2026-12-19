@@ -18,7 +18,8 @@ import (
 //
 // Guests are separated by semicolons. max is the seats on the invitation; a
 // max above the named guests leaves room for plus-ones. It defaults to the
-// number of named guests. email is optional.
+// number of named guests. email is optional. Rows whose first cell starts
+// with # are skipped, so the sheet can keep example rows.
 
 // ImportResult says what an import did.
 type ImportResult struct {
@@ -65,6 +66,9 @@ func (s *Store) ImportCSV(ctx context.Context, r io.Reader) (ImportResult, error
 	var rows []row
 	for n, rec := range records[1:] {
 		line := n + 2
+		if len(rec) > 0 && strings.HasPrefix(strings.TrimSpace(rec[0]), "#") {
+			continue // an example or note row, e.g. "# Smith family (example)"
+		}
 		rw := row{name: field(rec, "party"), email: field(rec, "email")}
 		if rw.name == "" && field(rec, "guests") == "" {
 			continue // blank line

@@ -19,6 +19,7 @@ func open(t *testing.T) *Store {
 }
 
 const list = `party,guests,max,email
+# Example family,Ann Example; Bob Example,2,
 The Smith family,Jane Smith; John Smith,3,jane@example.com
 Alex Doe,Alex Doe,,
 
