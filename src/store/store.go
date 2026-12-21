@@ -33,7 +33,7 @@ type Household struct {
 	Zip, Country   string
 
 	Side   string   // whose side: one of the couple, or both
-	Groups []string // tags, e.g. "college", "B list"
+	Groups []string // tags, e.g. "college", "family"
 	Notes  string   // private, yours
 
 	SaveTheDateSent  string // "2006-01-02" or ""
