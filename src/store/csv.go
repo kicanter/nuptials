@@ -366,10 +366,12 @@ func cmp(s, fallback string) string {
 }
 
 // ExportSheet writes the households in the sheet's columns, codes filled in,
-// to paste back into the sheet (or keep as a backup).
-func ExportSheet(w io.Writer, hs []Household) error {
+// to paste back into the sheet (or keep as a backup), plus each one's RSVP
+// link from link, for mail merge or a print shop's QR tool. Importing ignores
+// the extra column.
+func ExportSheet(w io.Writer, hs []Household, link func(code string) string) error {
 	cw := csv.NewWriter(w)
-	cw.Write(SheetHeader)
+	cw.Write(append(slices.Clone(SheetHeader), "rsvp_url"))
 	for _, h := range hs {
 		var adults, children []string
 		for _, g := range h.Guests {
@@ -381,7 +383,7 @@ func ExportSheet(w io.Writer, hs []Household) error {
 		}
 		cw.Write([]string{h.Name, h.AddressedTo, strings.Join(adults, "; "), strings.Join(children, "; "), seatsText(h.Seats),
 			strings.Join(h.Emails, "; "), strings.Join(h.Phones, "; "), h.Address1, h.Address2, h.City, h.State, h.Zip, h.Country,
-			h.Side, strings.Join(h.Groups, ", "), h.Notes, h.Code})
+			h.Side, strings.Join(h.Groups, ", "), h.Notes, h.Code, link(h.Code)})
 	}
 	cw.Flush()
 	return cw.Error()

@@ -5,7 +5,17 @@
 {{with .Warnings}}<div class="notice" role="status"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 
 <form class="household" method="post" action="{{if .H.ID}}/guests/{{.H.ID}}{{else}}/guests{{end}}">
-	{{if .H.Code}}<p class="muted">Code <code>{{.H.Code}}</code>{{with .H.Message}} · they wrote: “{{.}}”{{end}}</p>{{end}}
+	{{if .H.Code}}
+	<div class="rsvp-code">
+		<img src="/guests/{{.H.ID}}/qr.svg" width="132" height="132" alt="QR code for {{.RSVPLink}}">
+		<div>
+			<p>Code <code>{{.H.Code}}</code></p>
+			<p class="detail">{{.RSVPLink}}</p>
+			<p class="detail"><a href="/guests/{{.H.ID}}/qr.svg?download">SVG</a> (print) · <a href="/guests/{{.H.ID}}/qr.png?download">PNG</a></p>
+			{{with .H.Message}}<p class="detail">They wrote: “{{.}}”</p>{{end}}
+		</div>
+	</div>
+	{{end}}
 
 	<fieldset>
 		<legend>Household</legend>

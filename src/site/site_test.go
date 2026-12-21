@@ -24,7 +24,9 @@ func TestPages(t *testing.T) {
 		{"/", "Larissa", 200},
 		{"/rsvp", "Will you join us?", 200},
 		{"/nope", "Lost on the way", 404},
-		{"/rsvp/thanks", "Lost on the way", 404}, // dev-only until the RSVP form exists
+		{"/rsvp/k7m2qx", "Will you join us?", 200}, // a household's link, any case
+		{"/rsvp/thank-you", "Lost on the way", 404}, // not a code; /rsvp/thanks is dev-only
+		{"/rsvp/ABC", "Lost on the way", 404},
 		{"/admin", "Lost on the way", 404},       // the admin has its own listener, never this one
 		{"/static/css/site.css", "light-dark", 200},
 		{"/healthz", "ok", 200},

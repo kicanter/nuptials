@@ -23,7 +23,7 @@ func newTestAdmin(t *testing.T) http.Handler {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close() })
-	a := New(slog.New(slog.NewTextHandler(io.Discard, nil)), st, fstest.MapFS{}, [2]string{"A", "B"}, false)
+	a := New(slog.New(slog.NewTextHandler(io.Discard, nil)), st, fstest.MapFS{}, [2]string{"A", "B"}, "https://example.com", false)
 	if err := a.Check(); err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestProxyGuard(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	a := New(slog.New(slog.NewTextHandler(io.Discard, nil)), st, fstest.MapFS{}, [2]string{"A", "B"}, false)
+	a := New(slog.New(slog.NewTextHandler(io.Discard, nil)), st, fstest.MapFS{}, [2]string{"A", "B"}, "https://example.com", false)
 	h := a.ProxyHandler("admin.example.com", []string{"Kieran@Example.com", "larissa@example.com"}, "/oauth2/sign_out")
 	req := func(host, email string) *http.Request {
 		r := httptest.NewRequest("GET", "http://"+host+"/", nil)

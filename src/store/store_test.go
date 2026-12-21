@@ -63,7 +63,7 @@ func TestImportPlanApply(t *testing.T) {
 	// Export, record a reply, edit the sheet, import again: details change,
 	// the reply and the replied guest stay.
 	var buf bytes.Buffer
-	ExportSheet(&buf, hs)
+	ExportSheet(&buf, hs, func(c string) string { return "https://x/rsvp/" + c })
 	smith := hs[1]
 	smith.Guests[0].Attending, smith.Guests[0].Meal = yes(), "Fish"
 	if err := s.Save(ctx, smith); err != nil {

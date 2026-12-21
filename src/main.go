@@ -87,7 +87,7 @@ func run(log *slog.Logger) error {
 	// separated); without one it stays off.
 	adminAddr, proxyAddr := env("ADMIN_ADDR", "127.0.0.1:4322"), env("ADMIN_PROXY_ADDR", "off")
 	if adminAddr != "off" || proxyAddr != "off" {
-		a := admin.New(log, st, s.Static(), site.Details.Couple, dev)
+		a := admin.New(log, st, s.Static(), site.Details.Couple, site.Details.URL, dev)
 		if err := a.Check(); err != nil {
 			return err
 		}

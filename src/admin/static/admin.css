@@ -101,3 +101,9 @@ code { font-size: .85em; letter-spacing: .08em; }
 .plan li > div { margin-top: .2rem; }
 .flag { margin-top: .4rem; padding: .35rem .7rem; border-radius: .4rem; background: var(--tint); }
 .admin-nav a.sign-out { color: var(--muted); }
+
+/* A household's code, link and QR. The QR keeps its white ground in dark
+   mode, as it would on paper, so it scans from the screen too. */
+.rsvp-code { display: flex; gap: 1.25rem; align-items: center; margin: 0 0 1.75rem; }
+.rsvp-code img { flex: none; border-radius: .3rem; }
+.rsvp-code p { margin: 0 0 .25rem; }

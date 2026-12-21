@@ -11,8 +11,12 @@ import (
 	"mime"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
+
+	"nuptials/src/store"
 )
 
 //go:embed templates static
@@ -52,6 +56,9 @@ func (s *Site) Static() fs.FS {
 	return static
 }
 
+// codeRe is a household code, as the store makes them.
+var codeRe = regexp.MustCompile(`^[` + store.CodeAlphabet + `]{6}$`)
+
 // Wrapper guards the routes, e.g. the pre-launch gate. nil means none.
 type Wrapper interface {
 	Wrap(http.Handler) http.Handler
@@ -69,6 +76,17 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 
 	mux.HandleFunc("GET /{$}", s.page("home", http.StatusOK))
 	mux.HandleFunc("GET /rsvp", s.page("rsvp", http.StatusOK))
+	// A household's link, from the QR code on its invitation. Codes arrive in
+	// upper case from the QR; any case works. The form that uses the code
+	// comes with the RSVP; until then it's the RSVP page.
+	rsvp, notFound := s.page("rsvp", http.StatusOK), s.page("notfound", http.StatusNotFound)
+	mux.HandleFunc("GET /rsvp/{code}", func(w http.ResponseWriter, r *http.Request) {
+		if !codeRe.MatchString(strings.ToUpper(r.PathValue("code"))) {
+			notFound(w, r)
+			return
+		}
+		rsvp(w, r)
+	})
 	// The confirmation a guest lands on after replying. Until the RSVP form
 	// exists it's only reachable in dev, to preview it (and its petals).
 	if s.dev {

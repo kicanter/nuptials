@@ -12,9 +12,11 @@
 package admin
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"embed"
+	"encoding/csv"
 	"errors"
 	"fmt"
 	"html/template"
@@ -30,6 +32,7 @@ import (
 	"strings"
 	"time"
 
+	"nuptials/src/qr"
 	"nuptials/src/store"
 )
 
@@ -59,16 +62,18 @@ type Admin struct {
 	dev    bool
 	names  string
 	couple [2]string
+	site   string // the public site's address, for RSVP links
 }
 
 // New serves the admin pages. static is the site's static files; couple is
-// for the page title and the side a household is on.
-func New(log *slog.Logger, st *store.Store, static fs.FS, couple [2]string, dev bool) *Admin {
+// for the page title and the side a household is on; site is the public
+// address the RSVP links and QR codes point at.
+func New(log *slog.Logger, st *store.Store, static fs.FS, couple [2]string, site string, dev bool) *Admin {
 	var fsys fs.FS = embedded
 	if dev {
 		fsys = os.DirFS("src/admin")
 	}
-	return &Admin{log: log, store: st, static: static, fs: fsys, dev: dev, names: couple[0] + " & " + couple[1], couple: couple}
+	return &Admin{log: log, store: st, static: static, fs: fsys, dev: dev, names: couple[0] + " & " + couple[1], couple: couple, site: site}
 }
 
 // Handler serves the admin to the SSH tunnel.
@@ -102,7 +107,12 @@ func (a *Admin) routes() http.Handler {
 	mux.HandleFunc("POST /guests/{id}/delete", a.deleteHousehold)
 	mux.HandleFunc("POST /import", a.importPreview)
 	mux.HandleFunc("POST /import/apply", a.importApply)
-	mux.HandleFunc("GET /export/households.csv", a.export(store.ExportSheet, "households"))
+	mux.HandleFunc("GET /guests/{id}/qr.svg", a.qrCode("svg"))
+	mux.HandleFunc("GET /guests/{id}/qr.png", a.qrCode("png"))
+	mux.HandleFunc("GET /export/qr.zip", a.qrZip)
+	mux.HandleFunc("GET /export/households.csv", a.export(func(w io.Writer, hs []store.Household) error {
+		return store.ExportSheet(w, hs, a.rsvpLink)
+	}, "households"))
 	mux.HandleFunc("GET /export/guests.csv", a.export(store.ExportGuests, "guests"))
 	return mux
 }
@@ -206,7 +216,8 @@ type pageData struct {
 	Nav                []navItem
 	Flash, Error       string
 	Couple             [2]string
-	User               user // signed in through the proxy; empty over the tunnel
+	RSVPLink           string // the household form: its link, as printed
+	User               user   // signed in through the proxy; empty over the tunnel
 
 	Households []store.Household
 	Totals     store.Totals
@@ -313,6 +324,9 @@ func (a *Admin) showForm(w http.ResponseWriter, r *http.Request, h store.Househo
 	d.H, d.Problems, d.Warnings, d.Seats = h, problems, warnings, seats
 	d.Emails, d.Phones, d.Groups = strings.Join(h.Emails, "\n"), strings.Join(h.Phones, "\n"), strings.Join(h.Groups, ", ")
 	d.FormGuests = append(slices.Clone(h.Guests), make([]store.Guest, blankGuests)...)
+	if h.Code != "" {
+		d.RSVPLink = a.rsvpLink(h.Code)
+	}
 	if len(problems) > 0 {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 	}
@@ -518,6 +532,88 @@ func (a *Admin) importApply(w http.ResponseWriter, r *http.Request) {
 		msg += " Export households to copy the new codes into the sheet."
 	}
 	toGuests(w, r, "flash", msg)
+}
+
+func (a *Admin) rsvpLink(code string) string { return qr.Link(a.site, code) }
+
+// qrCode serves a household's QR code, named for the household so a folder
+// of downloads stays readable.
+func (a *Admin) qrCode(kind string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		h, ok := a.household(w, r)
+		if !ok {
+			return
+		}
+		body, ctype, err := qrFile(kind, qr.URL(a.site, h.Code))
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", ctype)
+		if r.URL.Query().Has("download") {
+			w.Header().Set("Content-Disposition", `attachment; filename="`+fileName(h)+"."+kind+`"`)
+		}
+		w.Write(body)
+	}
+}
+
+func qrFile(kind, text string) ([]byte, string, error) {
+	if kind == "png" {
+		b, err := qr.PNG(text)
+		return b, "image/png", err
+	}
+	s, err := qr.SVG(text)
+	return []byte(s), "image/svg+xml", err
+}
+
+// qrZip is every household's QR code, as SVG for print and PNG for anything
+// that won't take SVG, plus a CSV of names, codes and links.
+func (a *Admin) qrZip(w http.ResponseWriter, r *http.Request) {
+	hs, err := a.store.Households(r.Context())
+	if err != nil {
+		a.fail(w, err)
+		return
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	var list bytes.Buffer // written last: a zip entry can't be added to after the next one starts
+	cw := csv.NewWriter(&list)
+	cw.Write([]string{"household", "addressed_to", "code", "rsvp_url", "file"})
+	for _, h := range hs {
+		name := fileName(h)
+		cw.Write([]string{h.Name, h.AddressedTo, h.Code, a.rsvpLink(h.Code), name})
+		for _, kind := range []string{"svg", "png"} {
+			body, _, err := qrFile(kind, qr.URL(a.site, h.Code))
+			if err != nil {
+				a.fail(w, err)
+				return
+			}
+			f, _ := zw.Create(kind + "/" + name + "." + kind)
+			f.Write(body)
+		}
+	}
+	cw.Flush()
+	f, _ := zw.Create("codes.csv")
+	f.Write(list.Bytes())
+	if err := zw.Close(); err != nil {
+		a.fail(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="qr-codes-`+time.Now().Format("2006-01-02")+`.zip"`)
+	w.Write(buf.Bytes())
+}
+
+// fileName is "Smith family - K7M2QX": the household's name made safe for a
+// file name, then its code, so two households of one name don't collide.
+func fileName(h store.Household) string {
+	safe := strings.Map(func(r rune) rune {
+		if strings.ContainsRune(`/\:*?"<>|`, r) || r < ' ' {
+			return -1
+		}
+		return r
+	}, h.Name)
+	return strings.TrimSpace(safe) + " - " + h.Code
 }
 
 func (a *Admin) export(write func(io.Writer, []store.Household) error, name string) http.HandlerFunc {

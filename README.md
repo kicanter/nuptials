@@ -74,6 +74,11 @@ changes to households whose code matches, and households missing from the
 sheet (removed only if ticked). Imports never change replies. Export
 households afterwards and paste the codes into the sheet.
 
+Each household's page shows its QR code (SVG for print, PNG), which opens
+`canter.wedding/rsvp/<code>`; Guests → QR codes downloads them all, with a CSV
+of codes and links. The households export has an `rsvp_url` column for print
+shops and mail merge.
+
 ## Search and previews
 Every page sends `noindex` (meta tag and `X-Robots-Tag`), so the site never
 shows up in search. `robots.txt` lets search engines in, so they can see that
