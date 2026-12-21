@@ -100,3 +100,4 @@ code { font-size: .85em; letter-spacing: .08em; }
 .plan li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
 .plan li > div { margin-top: .2rem; }
 .flag { margin-top: .4rem; padding: .35rem .7rem; border-radius: .4rem; background: var(--tint); }
+.admin-nav a.sign-out { color: var(--muted); }

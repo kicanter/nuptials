@@ -64,8 +64,30 @@ key the same way logs everyone out.
 Set `GATE=off` in `compose.yaml` and push. No other changes.
 
 ## Admin
-The admin page (guest list, responses, CSV import and export) has no public
-address. The app serves it on a Unix socket, `/opt/stacks/nuptials/run/admin.sock`,
+The admin (guest list, responses, CSV import and export) never shares the
+public listener. Two ways in.
+
+### admin.canter.wedding (phones, anywhere)
+Caddy → `nuptials-auth` (oauth2-proxy) → the admin's second socket,
+`run/proxy.sock`. You sign in with an emailed code from Cognito
+(`us-east-1_ZYiRjy7Ai`); only the addresses in `secrets/admin_emails` get
+through, and the app checks that list again.
+
+One-time setup:
+1. Cognito app client (`6rr9i1leboapoqu42n510tgrl7`): callback URL
+   `https://admin.canter.wedding/oauth2/callback`, sign-out URL
+   `https://admin.canter.wedding/`, authorization code grant, scopes `openid`
+   and `email`, choice-based sign-in with email one-time codes.
+2. Porkbun: `CNAME admin` → `canter.wedding`.
+3. `sudo deploy/setup.sh` asks for the allowed emails and the client secret.
+4. Deploy. Check: a private window at https://admin.canter.wedding goes to
+   the Cognito sign-in, and an address not on the list ends at 403.
+
+To change who may sign in: edit `secrets/admin_emails` (and the Cognito users),
+then `docker restart nuptials nuptials-auth`.
+
+### SSH tunnel
+The app serves the admin on a Unix socket, `/opt/stacks/nuptials/run/admin.sock`,
 which only your user's group can open. SSH forwards a local port to it:
 
 ```sh

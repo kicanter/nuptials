@@ -2,14 +2,18 @@
 // (with CSV import and export), responses, and, as they're built, seating,
 // gifts and email. One page per tool, sharing a nav.
 //
-// It has no login of its own. It runs on a separate listener that never faces
-// the internet: a Unix socket on the server, reached through an SSH tunnel, or
-// loopback in dev. SSH is the access control. The handler still refuses
-// requests that don't look like they came from that tunnel (see guard).
+// It has no login of its own and never shares the public listener. Two ways in:
+//   - Handler: a Unix socket reached through an SSH tunnel (loopback in dev).
+//     SSH is the access control; guard refuses anything that doesn't look like
+//     it came through the tunnel.
+//   - ProxyHandler: a second socket that only oauth2-proxy can reach, behind
+//     admin.canter.wedding. The proxy signs people in (Cognito) and passes
+//     their email; proxyGuard checks it against the allowlist again.
 package admin
 
 import (
 	"bytes"
+	"context"
 	"embed"
 	"errors"
 	"fmt"
@@ -67,7 +71,17 @@ func New(log *slog.Logger, st *store.Store, static fs.FS, couple [2]string, dev 
 	return &Admin{log: log, store: st, static: static, fs: fsys, dev: dev, names: couple[0] + " & " + couple[1], couple: couple}
 }
 
-func (a *Admin) Handler() http.Handler {
+// Handler serves the admin to the SSH tunnel.
+func (a *Admin) Handler() http.Handler { return guard(a.routes()) }
+
+// ProxyHandler serves the admin behind oauth2-proxy at host (e.g.
+// admin.canter.wedding). Only requests for that host, from an email on the
+// allowlist, get through. signOut is where the Sign out link goes.
+func (a *Admin) ProxyHandler(host string, emails []string, signOut string) http.Handler {
+	return proxyGuard(a.routes(), host, emails, signOut)
+}
+
+func (a *Admin) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(a.static)))
 	mux.HandleFunc("GET /admin.css", func(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +104,7 @@ func (a *Admin) Handler() http.Handler {
 	mux.HandleFunc("POST /import/apply", a.importApply)
 	mux.HandleFunc("GET /export/households.csv", a.export(store.ExportSheet, "households"))
 	mux.HandleFunc("GET /export/guests.csv", a.export(store.ExportGuests, "guests"))
-	return guard(mux)
+	return mux
 }
 
 // guard turns away anything that didn't come through the tunnel.
@@ -100,13 +114,7 @@ func (a *Admin) Handler() http.Handler {
 //     same browser can't submit forms here (CSRF).
 func guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("X-Robots-Tag", "noindex")
-		h.Set("Cache-Control", "no-store")
-
+		secureHeaders(w)
 		if !loopbackHost(r.Host) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
@@ -117,6 +125,55 @@ func guard(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// proxyGuard lets through requests oauth2-proxy has signed in. The proxy is
+// the only thing that can reach this listener and it sets X-Forwarded-Email
+// itself, but the allowlist is checked here too, so a proxy misconfigured to
+// let anyone sign in still lets no one else in. Host must be the admin's own
+// name, and changes must come from the admin page (CSRF), as in guard.
+func proxyGuard(next http.Handler, host string, emails []string, signOut string) http.Handler {
+	allowed := map[string]bool{}
+	for _, e := range emails {
+		if e = strings.ToLower(strings.TrimSpace(e)); e != "" {
+			allowed[e] = true
+		}
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		secureHeaders(w)
+		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
+		email := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Forwarded-Email")))
+		if len(allowed) == 0 || !allowed[email] || !strings.EqualFold(stripPort(r.Host), host) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !sameOrigin(r) {
+			http.Error(w, "Forbidden", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userKey{}, user{email, signOut})))
+	})
+}
+
+type userKey struct{}
+
+// user is who signed in through the proxy; the tunnel has no user.
+type user struct{ Email, SignOut string }
+
+func secureHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Referrer-Policy", "no-referrer")
+	h.Set("X-Robots-Tag", "noindex")
+	h.Set("Cache-Control", "no-store")
+}
+
+func stripPort(host string) string {
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		return h
+	}
+	return host
 }
 
 func loopbackHost(host string) bool {
@@ -149,6 +206,7 @@ type pageData struct {
 	Nav                []navItem
 	Flash, Error       string
 	Couple             [2]string
+	User               user // signed in through the proxy; empty over the tunnel
 
 	Households []store.Household
 	Totals     store.Totals
@@ -179,7 +237,8 @@ type guestRow struct {
 
 func (a *Admin) page(r *http.Request, path, title string) pageData {
 	q := r.URL.Query()
-	return pageData{Names: a.names, Path: path, Title: title, Nav: nav, Couple: a.couple, Flash: q.Get("flash"), Error: q.Get("error")}
+	u, _ := r.Context().Value(userKey{}).(user)
+	return pageData{Names: a.names, Path: path, Title: title, Nav: nav, Couple: a.couple, User: u, Flash: q.Get("flash"), Error: q.Get("error")}
 }
 
 // load fills in the guest list and its totals.

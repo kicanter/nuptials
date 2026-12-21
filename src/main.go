@@ -80,13 +80,30 @@ func run(log *slog.Logger) error {
 	// The admin never shares the public listener. In production it's a Unix
 	// socket reached over SSH (ADMIN_ADDR=unix:/path); in dev, loopback.
 	// ADMIN_ADDR=off turns it off.
-	if adminAddr := env("ADMIN_ADDR", "127.0.0.1:4322"); adminAddr != "off" {
+	//
+	// ADMIN_PROXY_ADDR is a second admin listener for oauth2-proxy, which signs
+	// people in at ADMIN_HOST (e.g. admin.canter.wedding). It only starts with
+	// an allowlist (ADMIN_EMAILS or ADMIN_EMAILS_FILE, one per line or comma
+	// separated); without one it stays off.
+	adminAddr, proxyAddr := env("ADMIN_ADDR", "127.0.0.1:4322"), env("ADMIN_PROXY_ADDR", "off")
+	if adminAddr != "off" || proxyAddr != "off" {
 		a := admin.New(log, st, s.Static(), site.Details.Couple, dev)
 		if err := a.Check(); err != nil {
 			return err
 		}
-		if srv := serveAdmin(log, a, adminAddr, errc); srv != nil {
-			servers = append(servers, srv)
+		if adminAddr != "off" {
+			if srv := serveAdmin(log, a.Handler(), adminAddr, errc); srv != nil {
+				servers = append(servers, srv)
+			}
+		}
+		if proxyAddr != "off" {
+			emails, host := store.SplitList(secret("ADMIN_EMAILS")), env("ADMIN_HOST", "")
+			if len(emails) == 0 || host == "" {
+				log.Error("admin proxy listener off: set ADMIN_HOST and ADMIN_EMAILS (or ADMIN_EMAILS_FILE)")
+			} else if srv := serveAdmin(log, a.ProxyHandler(host, emails, env("ADMIN_SIGN_OUT_URL", "")), proxyAddr, errc); srv != nil {
+				log.Info("admin proxy allowlist", "host", host, "emails", len(emails))
+				servers = append(servers, srv)
+			}
 		}
 	}
 
@@ -107,14 +124,14 @@ func run(log *slog.Logger) error {
 
 // serveAdmin starts the admin listener. If it can't listen it logs why and
 // returns nil: the public site stays up and only the admin is missing.
-func serveAdmin(log *slog.Logger, a *admin.Admin, addr string, errc chan<- error) *http.Server {
+func serveAdmin(log *slog.Logger, h http.Handler, addr string, errc chan<- error) *http.Server {
 	ln, err := listen(addr)
 	if err != nil {
 		log.Error("admin unavailable", "addr", addr, "err", err)
 		return nil
 	}
 	srv := &http.Server{
-		Handler:           a.Handler(),
+		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second, // CSV uploads
 		WriteTimeout:      30 * time.Second,

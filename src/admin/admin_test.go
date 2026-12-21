@@ -176,3 +176,52 @@ func TestPages(t *testing.T) {
 		}
 	}
 }
+
+func TestProxyGuard(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	a := New(slog.New(slog.NewTextHandler(io.Discard, nil)), st, fstest.MapFS{}, [2]string{"A", "B"}, false)
+	h := a.ProxyHandler("admin.example.com", []string{"Kieran@Example.com", "larissa@example.com"}, "/oauth2/sign_out")
+	req := func(host, email string) *http.Request {
+		r := httptest.NewRequest("GET", "http://"+host+"/", nil)
+		if email != "" {
+			r.Header.Set("X-Forwarded-Email", email)
+		}
+		return r
+	}
+	for _, c := range []struct {
+		host, email string
+		want        int
+	}{
+		{"admin.example.com", "kieran@example.com", 200},
+		{"admin.example.com", "LARISSA@example.com", 200},
+		{"admin.example.com", "", 403},                    // not signed in
+		{"admin.example.com", "someone@example.com", 403}, // signed in, not allowed
+		{"evil.example", "kieran@example.com", 403},       // wrong host
+		{"localhost:4322", "kieran@example.com", 403},     // the tunnel's host isn't this listener's
+	} {
+		if rec := serve(h, req(c.host, c.email)); rec.Code != c.want {
+			t.Errorf("%s as %q: got %d, want %d", c.host, c.email, rec.Code, c.want)
+		}
+	}
+	if body := serve(h, req("admin.example.com", "kieran@example.com")).Body.String(); !strings.Contains(body, "Sign out") {
+		t.Error("no Sign out link behind the proxy")
+	}
+	if body := get(newTestAdmin(t), "/").Body.String(); strings.Contains(body, "Sign out") {
+		t.Error("Sign out link over the tunnel")
+	}
+	// Cross-site posts are refused here too.
+	r := httptest.NewRequest("POST", "http://admin.example.com/guests", nil)
+	r.Header.Set("X-Forwarded-Email", "kieran@example.com")
+	r.Header.Set("Sec-Fetch-Site", "cross-site")
+	if rec := serve(h, r); rec.Code != 403 {
+		t.Errorf("cross-site post: %d", rec.Code)
+	}
+	// No allowlist: nobody.
+	if rec := serve(a.ProxyHandler("admin.example.com", nil, ""), req("admin.example.com", "kieran@example.com")); rec.Code != 403 {
+		t.Errorf("empty allowlist: %d", rec.Code)
+	}
+}

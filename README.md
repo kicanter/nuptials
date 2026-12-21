@@ -57,8 +57,9 @@ make test
 ## Admin
 The guest list (add, edit and delete households; record replies that came by
 phone), totals, responses, and CSV import/export. It never shares the public
-listener: in production it's a Unix socket reached over SSH (see
-`docs/deploy.md`), so it has no login of its own.
+listener: in production it's a Unix socket reached over SSH, and
+admin.canter.wedding behind oauth2-proxy with Cognito sign-in and an email
+allowlist (see `docs/deploy.md`). It has no login of its own.
 
 Each household gets a six-character code, its key. Import the guest list sheet
 as CSV, one row per household:

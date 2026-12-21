@@ -1,6 +1,6 @@
 #!/bin/bash
-# One-time server setup for the nuptials stack on homesrv: directories and
-# splash-gate secrets. Run from a checkout of this repo on the server:
+# One-time server setup for the nuptials stack on homesrv: directories,
+# splash-gate secrets, and the admin sign-in's secrets and allowlist. Run from a checkout of this repo on the server:
 #   sudo deploy/setup.sh
 # Re-running is safe; existing secrets are kept. To change the password,
 # delete /opt/stacks/nuptials/secrets/gate_password_hash, re-run, then
@@ -57,8 +57,28 @@ if [ ! -s "$SECRETS_DIR/gate_password_hash" ]; then
     fi
 fi
 
-chown "$APP_UID:$APP_UID" "$SECRETS_DIR"/gate_*
-chmod 400 "$SECRETS_DIR"/gate_*
+# admin.canter.wedding sign-in (nuptials-auth).
+if [ ! -s "$SECRETS_DIR/admin_emails" ]; then
+    echo -e "${BLUE}Who may sign in to admin.canter.wedding?${NC}"
+    printf 'Email addresses, separated by spaces: '
+    read -r -a emails
+    [ "${#emails[@]}" -gt 0 ] || { echo -e "${RED}Need at least one address${NC}"; exit 1; }
+    printf '%s\n' "${emails[@]}" >"$SECRETS_DIR/admin_emails"
+fi
+if [ ! -s "$SECRETS_DIR/oauth2_cookie_secret" ]; then
+    openssl rand 32 >"$SECRETS_DIR/oauth2_cookie_secret" # raw bytes, as oauth2-proxy wants
+fi
+if [ ! -s "$SECRETS_DIR/oauth2_client_secret" ]; then
+    echo -e "${BLUE}Cognito → App clients → nuptials-admin → Client secret (Show).${NC}"
+    printf 'Paste it (hidden): '
+    read -r -s client_secret
+    echo
+    [ -n "$client_secret" ] || { echo -e "${RED}No secret given${NC}"; exit 1; }
+    printf '%s' "$client_secret" >"$SECRETS_DIR/oauth2_client_secret" # no trailing newline
+fi
+
+chown "$APP_UID:$APP_UID" "$SECRETS_DIR"/gate_* "$SECRETS_DIR"/admin_emails "$SECRETS_DIR"/oauth2_*
+chmod 400 "$SECRETS_DIR"/gate_* "$SECRETS_DIR"/admin_emails "$SECRETS_DIR"/oauth2_*
 
 echo -e "${GREEN}nuptials setup complete!${NC}"
 echo -e "Next: push to main (or run the Deploy workflow) to build, start, and register the site."

@@ -15,6 +15,7 @@
 	<div class="admin-nav-inner">
 		<a class="brand" href="/">{{.Names}}</a>
 		{{range .Nav}}<a href="{{.Path}}"{{if eq .Path $.Path}} aria-current="page"{{end}}{{if .Soon}} class="soon"{{end}}>{{.Label}}</a>{{end}}
+		{{with .User.SignOut}}<a class="sign-out" href="{{.}}" title="Signed in as {{$.User.Email}}">Sign out</a>{{end}}
 	</div>
 </nav>
 <main class="admin">

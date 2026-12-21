@@ -7,3 +7,15 @@ canter.wedding {
 www.canter.wedding, wedding.kicanter.dev {
 	redir https://canter.wedding{uri} permanent
 }
+
+# The admin, behind sign-in (nuptials-auth). Drop any user headers the browser
+# sends; the proxy sets its own once you've signed in.
+admin.canter.wedding {
+	encode zstd gzip
+	reverse_proxy nuptials-auth:4180 {
+		header_up -X-Forwarded-Email
+		header_up -X-Forwarded-User
+		header_up -X-Forwarded-Groups
+		header_up -X-Forwarded-Preferred-Username
+	}
+}
