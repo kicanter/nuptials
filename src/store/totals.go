@@ -2,15 +2,16 @@ package store
 
 import "sort"
 
-// Totals are the headline numbers for the admin page.
+// Totals are the headline numbers for the admin pages.
 type Totals struct {
-	Parties, Responded int // invitations, and how many have replied
-	Seats              int // seats on all invitations, including plus-ones
-	Attending          int
-	Declined           int
-	Awaiting           int // named guests with no reply yet
-	Children           int // attending children
-	Meals              []Count
+	Households, Responded int // invitations, and how many have replied
+	Seats                 int // seats on invitations with a set number
+	Open                  int // open households, whose numbers come with their reply
+	Attending             int
+	Declined              int
+	Awaiting              int // named guests with no reply yet
+	Children              int // attending children
+	Meals                 []Count
 }
 
 type Count struct {
@@ -18,16 +19,20 @@ type Count struct {
 	N    int
 }
 
-func Tally(parties []Party) Totals {
+func Tally(hs []Household) Totals {
 	var t Totals
 	meals := map[string]int{}
-	for _, p := range parties {
-		t.Parties++
-		t.Seats += p.MaxGuests
-		if !p.RespondedAt.IsZero() {
+	for _, h := range hs {
+		t.Households++
+		if h.Seats == nil {
+			t.Open++
+		} else {
+			t.Seats += *h.Seats
+		}
+		if !h.RespondedAt.IsZero() {
 			t.Responded++
 		}
-		for _, g := range p.Guests {
+		for _, g := range h.Guests {
 			switch g.Status() {
 			case "yes":
 				t.Attending++

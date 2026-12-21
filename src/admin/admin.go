@@ -11,8 +11,10 @@ package admin
 import (
 	"bytes"
 	"embed"
+	"errors"
 	"fmt"
 	"html/template"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net"
@@ -52,16 +54,17 @@ type Admin struct {
 	fs     fs.FS
 	dev    bool
 	names  string
+	couple [2]string
 }
 
-// New serves the admin pages. static is the site's static files; names is the
-// couple, for the page title.
-func New(log *slog.Logger, st *store.Store, static fs.FS, names string, dev bool) *Admin {
+// New serves the admin pages. static is the site's static files; couple is
+// for the page title and the side a household is on.
+func New(log *slog.Logger, st *store.Store, static fs.FS, couple [2]string, dev bool) *Admin {
 	var fsys fs.FS = embedded
 	if dev {
 		fsys = os.DirFS("src/admin")
 	}
-	return &Admin{log: log, store: st, static: static, fs: fsys, dev: dev, names: names}
+	return &Admin{log: log, store: st, static: static, fs: fsys, dev: dev, names: couple[0] + " & " + couple[1], couple: couple}
 }
 
 func (a *Admin) Handler() http.Handler {
@@ -78,8 +81,15 @@ func (a *Admin) Handler() http.Handler {
 			mux.HandleFunc("GET "+item.Path, a.soon(item))
 		}
 	}
-	mux.HandleFunc("POST /import", a.importCSV)
-	mux.HandleFunc("GET /export.csv", a.exportCSV)
+	mux.HandleFunc("GET /guests/new", a.newHousehold)
+	mux.HandleFunc("POST /guests", a.createHousehold)
+	mux.HandleFunc("GET /guests/{id}", a.editHousehold)
+	mux.HandleFunc("POST /guests/{id}", a.updateHousehold)
+	mux.HandleFunc("POST /guests/{id}/delete", a.deleteHousehold)
+	mux.HandleFunc("POST /import", a.importPreview)
+	mux.HandleFunc("POST /import/apply", a.importApply)
+	mux.HandleFunc("GET /export/households.csv", a.export(store.ExportSheet, "households"))
+	mux.HandleFunc("GET /export/guests.csv", a.export(store.ExportGuests, "guests"))
 	return guard(mux)
 }
 
@@ -138,33 +148,48 @@ type pageData struct {
 	Names, Path, Title string
 	Nav                []navItem
 	Flash, Error       string
+	Couple             [2]string
 
-	Parties   []store.Party
-	Totals    store.Totals
-	Recent    []store.Party // overview: latest replies first
-	Attending []guestRow    // responses
-	Declined  []guestRow
-	Soon      string // pages not built yet: what's planned
+	Households []store.Household
+	Totals     store.Totals
+	Recent     []store.Household // overview: latest replies first
+	Attending  []guestRow        // responses
+	Declined   []guestRow
+	Soon       string // pages not built yet: what's planned
+
+	// The household form.
+	H          store.Household
+	FormGuests []store.Guest // its guests plus blank rows for adding
+	Problems   []string
+	Warnings   []string
+	Seats      string // as typed, blank for open
+	Emails     string
+	Phones     string
+	Groups     string
+
+	// The import preview.
+	Plan store.ImportPlan
+	CSV  string
 }
 
 type guestRow struct {
-	Party string
-	Guest store.Guest
+	Household string
+	Guest     store.Guest
 }
 
 func (a *Admin) page(r *http.Request, path, title string) pageData {
 	q := r.URL.Query()
-	return pageData{Names: a.names, Path: path, Title: title, Nav: nav, Flash: q.Get("flash"), Error: q.Get("error")}
+	return pageData{Names: a.names, Path: path, Title: title, Nav: nav, Couple: a.couple, Flash: q.Get("flash"), Error: q.Get("error")}
 }
 
 // load fills in the guest list and its totals.
 func (a *Admin) load(w http.ResponseWriter, r *http.Request, d *pageData) bool {
-	parties, err := a.store.Parties(r.Context())
+	hs, err := a.store.Households(r.Context())
 	if err != nil {
 		a.fail(w, err)
 		return false
 	}
-	d.Parties, d.Totals = parties, store.Tally(parties)
+	d.Households, d.Totals = hs, store.Tally(hs)
 	return true
 }
 
@@ -173,12 +198,12 @@ func (a *Admin) overview(w http.ResponseWriter, r *http.Request) {
 	if !a.load(w, r, &d) {
 		return
 	}
-	for _, p := range d.Parties {
-		if !p.RespondedAt.IsZero() {
-			d.Recent = append(d.Recent, p)
+	for _, h := range d.Households {
+		if !h.RespondedAt.IsZero() {
+			d.Recent = append(d.Recent, h)
 		}
 	}
-	slices.SortFunc(d.Recent, func(x, y store.Party) int { return y.RespondedAt.Compare(x.RespondedAt) })
+	slices.SortFunc(d.Recent, func(x, y store.Household) int { return y.RespondedAt.Compare(x.RespondedAt) })
 	d.Recent = d.Recent[:min(len(d.Recent), 10)]
 	a.render(w, "overview", d)
 }
@@ -195,13 +220,13 @@ func (a *Admin) responses(w http.ResponseWriter, r *http.Request) {
 	if !a.load(w, r, &d) {
 		return
 	}
-	for _, p := range d.Parties {
-		for _, g := range p.Guests {
+	for _, h := range d.Households {
+		for _, g := range h.Guests {
 			switch g.Status() {
 			case "yes":
-				d.Attending = append(d.Attending, guestRow{p.Name, g})
+				d.Attending = append(d.Attending, guestRow{h.Name, g})
 			case "no":
-				d.Declined = append(d.Declined, guestRow{p.Name, g})
+				d.Declined = append(d.Declined, guestRow{h.Name, g})
 			}
 		}
 	}
@@ -216,46 +241,247 @@ func (a *Admin) soon(item navItem) http.HandlerFunc {
 	}
 }
 
-func (a *Admin) importCSV(w http.ResponseWriter, r *http.Request) {
+// blankGuests is how many empty rows the form offers for adding guests.
+const blankGuests = 3
+
+// showForm renders the add/edit form for h, with any problems from saving it.
+func (a *Admin) showForm(w http.ResponseWriter, r *http.Request, h store.Household, seats string, problems, warnings []string) {
+	title := "Add a household"
+	if h.ID != 0 {
+		title = h.Name
+	}
+	d := a.page(r, "/guests", title)
+	d.H, d.Problems, d.Warnings, d.Seats = h, problems, warnings, seats
+	d.Emails, d.Phones, d.Groups = strings.Join(h.Emails, "\n"), strings.Join(h.Phones, "\n"), strings.Join(h.Groups, ", ")
+	d.FormGuests = append(slices.Clone(h.Guests), make([]store.Guest, blankGuests)...)
+	if len(problems) > 0 {
+		w.WriteHeader(http.StatusUnprocessableEntity)
+	}
+	a.render(w, "household", d)
+}
+
+func (a *Admin) newHousehold(w http.ResponseWriter, r *http.Request) {
+	a.showForm(w, r, store.Household{Country: "United States"}, "", nil, nil)
+}
+
+func (a *Admin) editHousehold(w http.ResponseWriter, r *http.Request) {
+	h, ok := a.household(w, r)
+	if !ok {
+		return
+	}
+	seats := ""
+	if h.Seats != nil {
+		seats = strconv.Itoa(*h.Seats)
+	}
+	_, warnings := h.Clean()
+	a.showForm(w, r, h, seats, nil, warnings)
+}
+
+// household loads the household named in the path, or answers 404.
+func (a *Admin) household(w http.ResponseWriter, r *http.Request) (store.Household, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		http.NotFound(w, r)
+		return store.Household{}, false
+	}
+	h, err := a.store.Household(r.Context(), id)
+	if errors.Is(err, store.ErrNotFound) {
+		http.NotFound(w, r)
+		return h, false
+	}
+	if err != nil {
+		a.fail(w, err)
+		return h, false
+	}
+	return h, true
+}
+
+func (a *Admin) createHousehold(w http.ResponseWriter, r *http.Request) {
+	h, seats, problems := readForm(r, store.Household{})
+	more, warnings := h.Clean()
+	if problems = append(problems, more...); len(problems) > 0 {
+		a.showForm(w, r, h, seats, problems, warnings)
+		return
+	}
+	if err := a.store.Add(r.Context(), &h); err != nil {
+		a.fail(w, err)
+		return
+	}
+	a.log.Info("household added", "code", h.Code)
+	toGuests(w, r, "flash", fmt.Sprintf("Added %s (code %s).", h.Name, h.Code))
+}
+
+func (a *Admin) updateHousehold(w http.ResponseWriter, r *http.Request) {
+	cur, ok := a.household(w, r)
+	if !ok {
+		return
+	}
+	h, seats, problems := readForm(r, cur)
+	more, warnings := h.Clean()
+	if problems = append(problems, more...); len(problems) > 0 {
+		a.showForm(w, r, h, seats, problems, warnings)
+		return
+	}
+	if err := a.store.Save(r.Context(), h); err != nil {
+		a.fail(w, err)
+		return
+	}
+	a.log.Info("household saved", "code", h.Code)
+	toGuests(w, r, "flash", "Saved "+h.Name+".")
+}
+
+func (a *Admin) deleteHousehold(w http.ResponseWriter, r *http.Request) {
+	h, ok := a.household(w, r)
+	if !ok {
+		return
+	}
+	if r.FormValue("confirm") != "yes" {
+		http.Redirect(w, r, fmt.Sprintf("/guests/%d?", h.ID)+url.Values{"error": {"Tick the box to confirm deleting " + h.Name + "."}}.Encode(), http.StatusSeeOther)
+		return
+	}
+	if err := a.store.Delete(r.Context(), h.ID); err != nil {
+		a.fail(w, err)
+		return
+	}
+	a.log.Info("household deleted", "code", h.Code)
+	toGuests(w, r, "flash", "Deleted "+h.Name+".")
+}
+
+// readForm reads the household form over cur, the household as saved (or
+// empty when adding). Guests keep their ids, so replies stay with the right
+// person; ticked rows are removed.
+func readForm(r *http.Request, cur store.Household) (store.Household, string, []string) {
+	h := cur
+	f := r.FormValue
+	h.Name, h.AddressedTo = f("name"), f("addressed_to")
+	h.Emails, h.Phones, h.Groups = store.SplitList(f("emails")), store.SplitList(f("phones")), store.SplitList(f("groups"))
+	h.Address1, h.Address2, h.City, h.State, h.Zip, h.Country = f("address1"), f("address2"), f("city"), f("state"), f("zip"), f("country")
+	h.Side, h.Notes = f("side"), f("notes")
+	h.SaveTheDateSent, h.InvitationSent = f("save_the_date_sent"), f("invitation_sent")
+	h.AddressConfirmed = f("address_confirmed") == "yes"
+
+	var problems []string
+	seats := strings.TrimSpace(f("seats"))
+	h.Seats = nil
+	if seats != "" {
+		n, err := strconv.Atoi(seats)
+		if err != nil {
+			problems = append(problems, "seats should be a whole number, or blank for open")
+		} else {
+			h.Seats = &n
+		}
+	}
+
+	saved := map[int64]store.Guest{}
+	for _, g := range cur.Guests {
+		saved[g.ID] = g
+	}
+	h.Guests = nil
+	rows, _ := strconv.Atoi(f("guest_rows"))
+	for i := range min(rows, 50) {
+		p := fmt.Sprintf("g%d.", i)
+		if f(p+"remove") == "yes" {
+			continue
+		}
+		var g store.Guest
+		if id, err := strconv.ParseInt(f(p+"id"), 10, 64); err == nil {
+			var ok bool
+			if g, ok = saved[id]; !ok {
+				continue // not this household's guest
+			}
+		}
+		g.Name, g.Child, g.Meal, g.Dietary = f(p+"name"), f(p+"child") == "yes", f(p+"meal"), f(p+"dietary")
+		switch f(p + "reply") {
+		case "yes":
+			g.Attending = ptr(true)
+		case "no":
+			g.Attending = ptr(false)
+		default:
+			g.Attending = nil
+		}
+		h.Guests = append(h.Guests, g)
+	}
+	return h, seats, problems
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// importPreview reads the uploaded sheet and shows what importing it would do.
+func (a *Admin) importPreview(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	f, _, err := r.FormFile("csv")
 	if err != nil {
-		back(w, r, "error", "Choose a CSV file to import.")
+		toGuests(w, r, "error", "Choose a CSV file to import.")
 		return
 	}
 	defer f.Close()
-	res, err := a.store.ImportCSV(r.Context(), f)
-	if err != nil {
-		back(w, r, "error", "Nothing was imported. "+err.Error())
-		return
-	}
-	a.log.Info("guest list imported", "added", res.Added, "skipped", len(res.Skipped))
-	msg := fmt.Sprintf("Added %d %s.", res.Added, plural(res.Added, "party", "parties"))
-	if n := len(res.Skipped); n > 0 {
-		msg += fmt.Sprintf(" %d already on the list, left as they were: %s.", n, strings.Join(res.Skipped, ", "))
-	}
-	back(w, r, "flash", msg)
-}
-
-func (a *Admin) exportCSV(w http.ResponseWriter, r *http.Request) {
-	parties, err := a.store.Parties(r.Context())
-	if err != nil {
-		a.fail(w, err)
-		return
-	}
 	var buf bytes.Buffer
-	if err := store.ExportCSV(&buf, parties); err != nil {
-		a.fail(w, err)
+	if _, err := buf.ReadFrom(f); err != nil {
+		toGuests(w, r, "error", "Couldn't read that file.")
 		return
 	}
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="guests-`+time.Now().Format("2006-01-02")+`.csv"`)
-	w.Write(buf.Bytes())
+	p, err := a.store.PlanImport(r.Context(), bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		toGuests(w, r, "error", "Nothing was imported. "+err.Error())
+		return
+	}
+	d := a.page(r, "/guests", "Import preview")
+	d.Plan, d.CSV = p, buf.String()
+	a.render(w, "import", d)
 }
 
-// back redirects to the guest list with a message (post/redirect/get, so a
-// refresh doesn't import twice).
-func back(w http.ResponseWriter, r *http.Request, kind, msg string) {
+func (a *Admin) importApply(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
+	if err := r.ParseForm(); err != nil {
+		toGuests(w, r, "error", "Couldn't read the import.")
+		return
+	}
+	choose := store.ImportChoices{AddDuplicates: map[int]bool{}, Remove: map[string]bool{}, RemoveReplied: r.FormValue("remove_replied") == "yes"}
+	for _, v := range r.Form["dup"] {
+		if n, err := strconv.Atoi(v); err == nil {
+			choose.AddDuplicates[n] = true
+		}
+	}
+	for _, v := range r.Form["remove"] {
+		choose.Remove[v] = true
+	}
+	res, err := a.store.ApplyImport(r.Context(), strings.NewReader(r.FormValue("csv")), choose)
+	if err != nil {
+		toGuests(w, r, "error", "Nothing was imported. "+err.Error())
+		return
+	}
+	a.log.Info("guest list imported", "added", res.Added, "updated", res.Updated, "removed", res.Removed, "skipped", res.Skipped)
+	msg := fmt.Sprintf("Added %d, updated %d, removed %d.", res.Added, res.Updated, res.Removed)
+	if res.Skipped > 0 {
+		msg += fmt.Sprintf(" Left out %d possible %s.", res.Skipped, plural(res.Skipped, "duplicate", "duplicates"))
+	}
+	if res.Added > 0 {
+		msg += " Export households to copy the new codes into the sheet."
+	}
+	toGuests(w, r, "flash", msg)
+}
+
+func (a *Admin) export(write func(io.Writer, []store.Household) error, name string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		hs, err := a.store.Households(r.Context())
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		var buf bytes.Buffer
+		if err := write(&buf, hs); err != nil {
+			a.fail(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`-`+time.Now().Format("2006-01-02")+`.csv"`)
+		w.Write(buf.Bytes())
+	}
+}
+
+// toGuests redirects to the guest list with a message (post/redirect/get, so
+// a refresh doesn't submit twice).
+func toGuests(w http.ResponseWriter, r *http.Request, kind, msg string) {
 	http.Redirect(w, r, "/guests?"+url.Values{kind: {msg}}.Encode(), http.StatusSeeOther)
 }
 
@@ -272,7 +498,13 @@ var funcs = template.FuncMap{
 		}
 		return t.Format("Jan 2")
 	},
-	"open": func(p store.Party) int { return p.MaxGuests - len(p.Guests) },
+	"join": strings.Join,
+	"seats": func(h store.Household) string {
+		if h.Seats == nil {
+			return "open"
+		}
+		return strconv.Itoa(*h.Seats)
+	},
 	"pct": func(n, of int) string {
 		if of == 0 {
 			return "0"
@@ -311,7 +543,7 @@ func (a *Admin) parse(name string) (*template.Template, error) {
 
 // Check parses every page, so a broken template fails at startup.
 func (a *Admin) Check() error {
-	for _, name := range []string{"overview", "guests", "responses", "soon"} {
+	for _, name := range []string{"overview", "guests", "household", "import", "responses", "soon"} {
 		if _, err := a.parse(name); err != nil {
 			return err
 		}

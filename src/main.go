@@ -81,7 +81,7 @@ func run(log *slog.Logger) error {
 	// socket reached over SSH (ADMIN_ADDR=unix:/path); in dev, loopback.
 	// ADMIN_ADDR=off turns it off.
 	if adminAddr := env("ADMIN_ADDR", "127.0.0.1:4322"); adminAddr != "off" {
-		a := admin.New(log, st, s.Static(), site.Details.Names(), dev)
+		a := admin.New(log, st, s.Static(), site.Details.Couple, dev)
 		if err := a.Check(); err != nil {
 			return err
 		}

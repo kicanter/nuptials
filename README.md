@@ -19,7 +19,7 @@ Self-hosted wedding site.
 src/
   main.go              config, gate, the public and admin servers, graceful shutdown
   gate/                pre-launch splash + shared-password unlock
-  store/               guest list and RSVPs in SQLite; CSV import/export, totals
+  store/               guest list and RSVPs in SQLite; households, import preview, CSV export, totals
   admin/               the couple's guest list page, on its own private listener
   site/
     wedding.go         names, date, venue, events, travel, FAQ, registry, accent: edit here
@@ -55,16 +55,23 @@ make test
 `data/nuptials.db` (gitignored). `/rsvp/thanks` previews the RSVP confirmation.
 
 ## Admin
-The guest list, totals, and CSV import/export. It never shares the public
+The guest list (add, edit and delete households; record replies that came by
+phone), totals, responses, and CSV import/export. It never shares the public
 listener: in production it's a Unix socket reached over SSH (see
-`docs/deploy.md`), so it has no login of its own. Import a guest list as CSV,
-one row per invitation:
+`docs/deploy.md`), so it has no login of its own.
+
+Each household gets a six-character code, its key. Import the guest list sheet
+as CSV, one row per household:
 
 ```csv
-party,guests,max,email
-The Smith family,Jane Smith; John Smith; Max Smith,3,jane@example.com
-Alex Doe,Alex Doe,2,
+household,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
+Smith family,Mr. and Mrs. John Smith,Jane Smith; John Smith,Max Smith,4,jane@example.com,,1 Main St,,Austin,TX,78701,United States,Kieran,college,,
 ```
+
+The import shows a preview first: new rows (possible duplicates need a tick),
+changes to households whose code matches, and households missing from the
+sheet (removed only if ticked). Imports never change replies. Export
+households afterwards and paste the codes into the sheet.
 
 ## Search and previews
 Every page sends `noindex` (meta tag and `X-Robots-Tag`), so the site never

@@ -1,0 +1,99 @@
+{{define "actions"}}<div class="actions"><a class="button" href="/guests">Back to guests</a></div>{{end}}
+
+{{define "content"}}
+{{with .Problems}}<div class="notice error" role="alert"><p>Not saved yet:</p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+{{with .Warnings}}<div class="notice" role="status"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+
+<form class="household" method="post" action="{{if .H.ID}}/guests/{{.H.ID}}{{else}}/guests{{end}}">
+	{{if .H.Code}}<p class="muted">Code <code>{{.H.Code}}</code>{{with .H.Message}} · they wrote: “{{.}}”{{end}}</p>{{end}}
+
+	<fieldset>
+		<legend>Household</legend>
+		<div class="fields">
+			<label>Name <span class="detail">for you; needn't be unique</span><input name="name" value="{{.H.Name}}" required autocomplete="off" placeholder="Smith family (Jane &amp; John)"></label>
+			<label>Envelope line<input name="addressed_to" value="{{.H.AddressedTo}}" autocomplete="off" placeholder="Mr. and Mrs. John Smith"></label>
+			<label>Seats <span class="detail">blank for open</span><input name="seats" value="{{.Seats}}" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+			<label>Side
+				<select name="side">
+					<option value="">—</option>
+					{{range $s := .Couple}}<option{{if eq $s $.H.Side}} selected{{end}}>{{$s}}</option>{{end}}
+					<option value="both"{{if eq .H.Side "both"}} selected{{end}}>Both</option>
+				</select>
+			</label>
+			<label class="wide">Groups <span class="detail">separate with commas</span><input name="groups" value="{{.Groups}}" autocomplete="off" placeholder="college, family, B list"></label>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>Guests</legend>
+		<input type="hidden" name="guest_rows" value="{{len .FormGuests}}">
+		<table class="guest-rows">
+			<thead><tr><th>Name</th><th>Child</th><th>Reply</th><th>Meal</th><th>Dietary needs</th><th>Remove</th></tr></thead>
+			<tbody>
+			{{range $i, $g := .FormGuests}}
+			<tr>
+				<td>{{if $g.ID}}<input type="hidden" name="g{{$i}}.id" value="{{$g.ID}}">{{end}}<input name="g{{$i}}.name" value="{{$g.Name}}" aria-label="Name" autocomplete="off"{{if not $g.ID}} placeholder="Add a guest"{{end}}></td>
+				<td><label class="check"><input type="checkbox" name="g{{$i}}.child" value="yes"{{if $g.Child}} checked{{end}}><span>Child</span></label></td>
+				<td>
+					<select name="g{{$i}}.reply" aria-label="Reply">
+						<option value="">No reply</option>
+						<option value="yes"{{if eq $g.Status "yes"}} selected{{end}}>Attending</option>
+						<option value="no"{{if eq $g.Status "no"}} selected{{end}}>Declined</option>
+					</select>
+				</td>
+				<td><input name="g{{$i}}.meal" value="{{$g.Meal}}" aria-label="Meal" placeholder="Meal" autocomplete="off"></td>
+				<td><input name="g{{$i}}.dietary" value="{{$g.Dietary}}" aria-label="Dietary needs" placeholder="Dietary needs" autocomplete="off"></td>
+				<td>{{if $g.ID}}<label class="check"><input type="checkbox" name="g{{$i}}.remove" value="yes"><span>Remove</span></label>{{end}}</td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+		<p class="detail">Fill in a blank row to add a guest; save for more rows. Replies here are for ones that came by phone or card.</p>
+	</fieldset>
+
+	<fieldset>
+		<legend>Contact</legend>
+		<div class="fields">
+			<label>Emails <span class="detail">one per line; all get confirmations</span><textarea name="emails" rows="2" autocomplete="off">{{.Emails}}</textarea></label>
+			<label>Phones <span class="detail">one per line</span><textarea name="phones" rows="2" autocomplete="off">{{.Phones}}</textarea></label>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>Address</legend>
+		<div class="fields">
+			<label class="wide">Street<input name="address1" value="{{.H.Address1}}" autocomplete="off"></label>
+			<label class="wide">Line 2<input name="address2" value="{{.H.Address2}}" autocomplete="off"></label>
+			<label>City<input name="city" value="{{.H.City}}" autocomplete="off"></label>
+			<label>State<input name="state" value="{{.H.State}}" autocomplete="off"></label>
+			<label>ZIP / postcode<input name="zip" value="{{.H.Zip}}" autocomplete="off"></label>
+			<label>Country<input name="country" value="{{.H.Country}}" required autocomplete="off" list="countries"></label>
+			<datalist id="countries"><option>United States</option><option>Germany</option></datalist>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>Mail</legend>
+		<div class="fields">
+			<label>Save the date sent<input type="date" name="save_the_date_sent" value="{{.H.SaveTheDateSent}}"></label>
+			<label>Invitation sent<input type="date" name="invitation_sent" value="{{.H.InvitationSent}}"></label>
+			<label class="check"><input type="checkbox" name="address_confirmed" value="yes"{{if .H.AddressConfirmed}} checked{{end}}><span>Address confirmed</span></label>
+		</div>
+	</fieldset>
+
+	<fieldset>
+		<legend>Notes</legend>
+		<label>Private, for you two<textarea name="notes" rows="3">{{.H.Notes}}</textarea></label>
+	</fieldset>
+
+	<div class="form-actions"><button class="button" type="submit">{{if .H.ID}}Save{{else}}Add household{{end}}</button></div>
+</form>
+
+{{if .H.ID}}
+<form class="danger" method="post" action="/guests/{{.H.ID}}/delete">
+	<h2 class="section-title">Delete</h2>
+	<label class="check"><input type="checkbox" name="confirm" value="yes" required><span>Delete {{.H.Name}} and its {{len .H.Guests}} {{plural (len .H.Guests) "guest" "guests"}}{{if .H.Replied}}, including their reply{{end}}. This can't be undone.</span></label>
+	<button class="button" type="submit">Delete household</button>
+</form>
+{{end}}
+{{end}}

@@ -64,7 +64,7 @@ key the same way logs everyone out.
 Set `GATE=off` in `compose.yaml` and push. No other changes.
 
 ## Admin
-The admin page (guest list, totals, CSV import and export) has no public
+The admin page (guest list, responses, CSV import and export) has no public
 address. The app serves it on a Unix socket, `/opt/stacks/nuptials/run/admin.sock`,
 which only your user's group can open. SSH forwards a local port to it:
 
@@ -87,4 +87,4 @@ and `docker restart nuptials`. Until then the site runs and the log says
 ## Backups
 `/opt/stacks/nuptials/data/nuptials.db` holds the guest list and every RSVP.
 Back it up offsite (e.g. Litestream, or a scheduled `sqlite3 ... .backup`)
-before real RSVPs arrive. Admin → Export CSV is a quick manual snapshot.
+before real RSVPs arrive. Admin → Guests → Export households is a quick manual snapshot.

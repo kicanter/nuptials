@@ -3,7 +3,9 @@ package store
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -18,56 +20,182 @@ func open(t *testing.T) *Store {
 	return s
 }
 
-const list = `party,guests,max,email
-# Example family,Ann Example; Bob Example,2,
-The Smith family,Jane Smith; John Smith,3,jane@example.com
-Alex Doe,Alex Doe,,
-
+const sheet = `household,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
+# Example family,The Examples,Ann Example,,,,,,,,,,United States,,,,
+Smith family,Mr. and Mrs. John Smith,Jane Smith; John Smith,Max Smith,4,jane@example.com; john@example.com,,1 Main St,,Austin,tx,78701,USA,Kieran,"college, family",,
+Schmidt,Familie Schmidt,Anna Schmidt,,,,,Hauptstr. 1,,Berlin,,10115,Germany,Larissa,,,
 `
 
-func TestImport(t *testing.T) {
-	s, ctx := open(t), context.Background()
-	res, err := s.ImportCSV(ctx, strings.NewReader(list))
-	if err != nil || res.Added != 2 || len(res.Skipped) != 0 {
-		t.Fatalf("first import: %+v, %v", res, err)
-	}
-	// Importing again adds nothing and changes nothing.
-	res, err = s.ImportCSV(ctx, strings.NewReader(list))
-	if err != nil || res.Added != 0 || len(res.Skipped) != 2 {
-		t.Fatalf("second import: %+v, %v", res, err)
-	}
+func yes() *bool { b := true; return &b }
 
-	parties, err := s.Parties(ctx)
-	if err != nil {
-		t.Fatal(err)
+func TestImportPlanApply(t *testing.T) {
+	s, ctx := open(t), context.Background()
+	p, err := s.PlanImport(ctx, strings.NewReader(sheet))
+	if err != nil || len(p.Errors) > 0 || len(p.New) != 2 || len(p.Missing) != 0 {
+		t.Fatalf("plan: %+v, %v", p, err)
 	}
-	if len(parties) != 2 || parties[0].Name != "Alex Doe" || parties[1].MaxGuests != 3 || len(parties[1].Guests) != 2 {
-		t.Fatalf("parties: %+v", parties)
+	res, err := s.ApplyImport(ctx, strings.NewReader(sheet), ImportChoices{})
+	if err != nil || res.Added != 2 {
+		t.Fatalf("apply: %+v, %v", res, err)
 	}
-	if tot := Tally(parties); tot.Seats != 4 || tot.Awaiting != 3 || tot.Attending != 0 {
+	hs, _ := s.Households(ctx)
+	if len(hs) != 2 || hs[0].Name != "Schmidt" || hs[0].Seats != nil || hs[1].Country != "United States" || hs[1].State != "TX" ||
+		len(hs[1].Emails) != 2 || len(hs[1].Groups) != 2 || len(hs[1].Guests) != 3 || !hs[1].Guests[2].Child {
+		t.Fatalf("households: %+v", hs)
+	}
+	if !regexp.MustCompile(`^[`+CodeAlphabet+`]{6}$`).MatchString(hs[0].Code) || hs[0].Code == hs[1].Code {
+		t.Errorf("codes: %q %q", hs[0].Code, hs[1].Code)
+	}
+	if tot := Tally(hs); tot.Seats != 4 || tot.Open != 1 || tot.Awaiting != 4 {
 		t.Errorf("totals: %+v", tot)
 	}
 
-	var buf bytes.Buffer
-	if err := ExportCSV(&buf, parties); err != nil || strings.Count(buf.String(), "\n") != 4 {
-		t.Errorf("export: %v\n%s", err, buf.String())
+	// The same sheet again, without codes: both rows look like duplicates and
+	// are left out unless ticked.
+	p, _ = s.PlanImport(ctx, strings.NewReader(sheet))
+	if len(p.New) != 2 || len(p.New[0].LooksLike) == 0 || len(p.Missing) != 2 {
+		t.Fatalf("re-plan without codes: %+v", p)
 	}
+	if res, err := s.ApplyImport(ctx, strings.NewReader(sheet), ImportChoices{}); err != nil || res.Added != 0 || res.Skipped != 2 {
+		t.Fatalf("re-apply: %+v, %v", res, err)
+	}
+
+	// Export, record a reply, edit the sheet, import again: details change,
+	// the reply and the replied guest stay.
+	var buf bytes.Buffer
+	ExportSheet(&buf, hs)
+	smith := hs[1]
+	smith.Guests[0].Attending, smith.Guests[0].Meal = yes(), "Fish"
+	if err := s.Save(ctx, smith); err != nil {
+		t.Fatal(err)
+	}
+	edited := strings.Replace(buf.String(), "1 Main St", "2 Oak Ave", 1)
+	edited = strings.Replace(edited, "Jane Smith; John Smith", "John Smith", 1) // Jane replied, so she stays
+	edited = strings.Replace(edited, "Max Smith", "Max Smith; Lily Smith", 1)
+	p, _ = s.PlanImport(ctx, strings.NewReader(edited))
+	if p.Unchanged != 1 || len(p.Changed) != 1 || len(p.Changed[0].Kept) != 1 || len(p.Changed[0].Add) != 1 {
+		t.Fatalf("plan edit: %+v", p)
+	}
+	if _, err := s.ApplyImport(ctx, strings.NewReader(edited), ImportChoices{}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := s.Household(ctx, smith.ID)
+	if got.Address1 != "2 Oak Ave" || len(got.Guests) != 4 || got.Guests[0].Meal != "Fish" || got.RespondedAt.IsZero() {
+		t.Fatalf("after edit: %+v", got)
+	}
+
+	// Drop Smith from the sheet: it's missing, and removing it needs both ticks.
+	only := strings.Join(without(strings.Split(edited, "\n"), "Smith family"), "\n")
+	if _, err := s.ApplyImport(ctx, strings.NewReader(only), ImportChoices{Remove: map[string]bool{smith.Code: true}}); err == nil {
+		t.Error("removed a household that replied without the second confirmation")
+	}
+	if res, err := s.ApplyImport(ctx, strings.NewReader(only), ImportChoices{Remove: map[string]bool{smith.Code: true}, RemoveReplied: true}); err != nil || res.Removed != 1 {
+		t.Errorf("remove: %+v, %v", res, err)
+	}
+}
+
+func without(lines []string, sub string) []string {
+	var out []string
+	for _, l := range lines {
+		if !strings.Contains(l, sub) {
+			out = append(out, l)
+		}
+	}
+	return out
 }
 
 func TestImportRejectsBadRows(t *testing.T) {
 	s, ctx := open(t), context.Background()
+	h := "household,adults,seats,emails,country,code\n"
 	for _, bad := range []string{
-		"name,people\nA,B\n",              // wrong header
-		"party,guests,max\nA,B; C,1\n",    // max below named guests
-		"party,guests,max\nA,B,two\n",     // max not a number
-		"party,guests\n,Somebody\n",       // no party name
-		"party,guests,max\nOk,X,1\nA,,\n", // a bad row stops everything
+		"name,people\nA,B\n",          // wrong header
+		h + "A,B; C,1,,US,\n",         // seats below named guests
+		h + "A,B,two,,US,\n",          // seats not a number
+		h + ",Somebody,,,US,\n",       // no household name
+		h + "A,B,,,,\n",               // no country
+		h + "A,B,,not-an-email,US,\n", // bad email
+		h + "A,B,,,US,ZZZZZZ\n",       // a code the site never made
+		h + "Ok,X,,,US,\nA,B,,,,\n",   // a bad row stops everything
 	} {
-		if _, err := s.ImportCSV(ctx, strings.NewReader(bad)); err == nil {
+		p, err := s.PlanImport(ctx, strings.NewReader(bad))
+		if err == nil && len(p.Errors) == 0 {
 			t.Errorf("accepted %q", bad)
 		}
+		if _, err := s.ApplyImport(ctx, strings.NewReader(bad), ImportChoices{}); err == nil {
+			t.Errorf("applied %q", bad)
+		}
 	}
-	if parties, _ := s.Parties(ctx); len(parties) != 0 {
-		t.Errorf("a failed import left %d parties behind", len(parties))
+	if hs, _ := s.Households(ctx); len(hs) != 0 {
+		t.Errorf("a failed import left %d households behind", len(hs))
+	}
+}
+
+func TestSaveAndDelete(t *testing.T) {
+	s, ctx := open(t), context.Background()
+	h := Household{Name: "Doe", Country: "US", Guests: []Guest{{Name: "Alex Doe"}, {Name: "Sam Doe"}}}
+	if p, _ := h.Clean(); len(p) > 0 {
+		t.Fatal(p)
+	}
+	if err := s.Add(ctx, &h); err != nil || h.Code == "" {
+		t.Fatal(err, h.Code)
+	}
+	got, _ := s.Household(ctx, h.ID)
+	got.Guests = got.Guests[1:] // remove Alex
+	got.Guests = append(got.Guests, Guest{Name: "Plus One"})
+	got.Guests[0].Attending = yes()
+	if err := s.Save(ctx, got); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Household(ctx, h.ID)
+	if len(got.Guests) != 2 || got.Guests[0].Name != "Sam Doe" || got.Guests[0].Attending == nil || got.RespondedAt.IsZero() || got.Code != h.Code {
+		t.Fatalf("after save: %+v", got)
+	}
+	if err := s.Delete(ctx, h.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Household(ctx, h.ID); err != ErrNotFound {
+		t.Errorf("after delete: %v", err)
+	}
+}
+
+func TestMigrateFromParties(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "old.db")
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`CREATE TABLE party (id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, max_guests INTEGER NOT NULL, email TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', responded_at TEXT, updated_at TEXT)`,
+		`CREATE TABLE guest (id INTEGER PRIMARY KEY, party_id INTEGER NOT NULL REFERENCES party(id) ON DELETE CASCADE, name TEXT NOT NULL, child INTEGER NOT NULL DEFAULT 0, attending INTEGER, meal TEXT NOT NULL DEFAULT '', dietary TEXT NOT NULL DEFAULT '')`,
+		`CREATE INDEX guest_party ON guest(party_id)`,
+		`CREATE TABLE email_log (id INTEGER PRIMARY KEY, party_id INTEGER NOT NULL REFERENCES party(id) ON DELETE CASCADE, kind TEXT NOT NULL, sent_at TEXT NOT NULL, message_id TEXT NOT NULL DEFAULT '')`,
+		`INSERT INTO party VALUES (7, 'The Smiths', 3, 'jane@example.com', 'See you!', '2027-01-02T00:00:00Z', NULL)`,
+		`INSERT INTO guest VALUES (1, 7, 'Jane Smith', 0, 1, 'Fish', '')`,
+		`INSERT INTO email_log VALUES (1, 7, 'confirmation', '2027-01-02T00:00:00Z', 'x')`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(q, err)
+		}
+	}
+	db.Close()
+
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	hs, err := s.Households(context.Background())
+	if err != nil || len(hs) != 1 {
+		t.Fatal(hs, err)
+	}
+	h := hs[0]
+	if h.ID != 7 || h.Code == "" || *h.Seats != 3 || h.Emails[0] != "jane@example.com" || h.Message != "See you!" || h.RespondedAt.IsZero() ||
+		len(h.Guests) != 1 || h.Guests[0].Meal != "Fish" {
+		t.Errorf("migrated: %+v", h)
+	}
+	var logs int
+	s.db.QueryRow(`SELECT count(*) FROM email_log WHERE household_id = 7`).Scan(&logs)
+	if logs != 1 {
+		t.Errorf("email log rows: %d", logs)
 	}
 }

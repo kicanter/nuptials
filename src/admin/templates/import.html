@@ -1,0 +1,56 @@
+{{define "actions"}}<div class="actions"><a class="button" href="/guests">Cancel</a></div>{{end}}
+
+{{define "content"}}
+{{with .Plan.Errors}}
+<div class="notice error" role="alert">
+	<p>These rows need fixing in the sheet first. Nothing will be imported until they are.</p>
+	<ul>{{range .}}<li>{{.}}</li>{{end}}</ul>
+</div>
+{{else}}
+<form method="post" action="/import/apply">
+	<textarea name="csv" hidden>{{.CSV}}</textarea>
+	<p class="muted">{{len .Plan.New}} new, {{len .Plan.Changed}} changed, {{.Plan.Unchanged}} unchanged, {{len .Plan.Missing}} not in the sheet. Replies are never changed by an import.</p>
+
+	{{with .Plan.New}}
+	<h2 class="section-title">New</h2>
+	<ul class="plan">
+	{{range $n := .}}
+		<li>
+			<b>{{.H.Name}}</b> <span class="detail">line {{.Line}} · {{range $i, $g := .H.Guests}}{{if $i}}, {{end}}{{$g.Name}}{{end}}</span>
+			{{with .LooksLike}}<label class="check flag"><input type="checkbox" name="dup" value="{{$n.Line}}"><span>Looks like {{join . ", "}}. Add anyway</span></label>{{end}}
+			{{with .Warnings}}<div class="detail">{{join . "; "}}</div>{{end}}
+		</li>
+	{{end}}
+	</ul>
+	{{end}}
+
+	{{with .Plan.Changed}}
+	<h2 class="section-title">Changed</h2>
+	<ul class="plan">
+	{{range .}}
+		<li>
+			<b>{{.H.Name}}</b> <span class="detail">line {{.Line}} · <code>{{.H.Code}}</code></span>
+			{{with .Fields}}<div>Updates {{join . ", "}}</div>{{end}}
+			{{with .Add}}<div>Adds {{join . ", "}}</div>{{end}}
+			{{with .Remove}}<div>Removes {{join . ", "}}</div>{{end}}
+			{{with .Kept}}<div class="detail">Keeps {{join . ", "}}: not in the sheet, but they've replied</div>{{end}}
+		</li>
+	{{end}}
+	</ul>
+	{{end}}
+
+	{{with .Plan.Missing}}
+	<h2 class="section-title">Not in the sheet</h2>
+	<p class="muted">On the site but not in this sheet. Kept unless you tick them.</p>
+	<ul class="plan">
+	{{range .}}
+		<li><label class="check"><input type="checkbox" name="remove" value="{{.Code}}"><span>Remove <b>{{.Name}}</b> <code>{{.Code}}</code>{{if .Replied}} <span class="chip yes">replied</span>{{end}}</span></label></li>
+	{{end}}
+	</ul>
+	<label class="check flag"><input type="checkbox" name="remove_replied" value="yes"><span>Yes, also remove ticked households that have replied, and their replies</span></label>
+	{{end}}
+
+	<div class="form-actions"><button class="button" type="submit">Import</button></div>
+</form>
+{{end}}
+{{end}}

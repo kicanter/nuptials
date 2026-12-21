@@ -58,3 +58,45 @@ td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .section-title { margin: 2.5rem 0 1rem; font-size: 1.5rem; }
 .recent { list-style: none; margin: 0; padding: 0; }
 .recent li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+
+/* Household list: the name opens the form. */
+.row-link { font-weight: 600; text-decoration: none; }
+.row-link:hover, .row-link:focus-visible { color: var(--muted); }
+code { font-size: .85em; letter-spacing: .08em; }
+
+/* Forms: labeled fields in a grid that folds to one column on phones. */
+.household fieldset, .danger { margin: 0 0 1.75rem; padding: 1.25rem 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: .6rem; }
+.household legend { padding: 0 .4rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem 1.25rem; align-items: end; } /* inputs line up when a hint makes one label taller */
+.fields .wide { grid-column: 1 / -1; }
+.household label:not(.check) { display: flex; flex-direction: column; gap: .3rem; }
+.household label .detail { font-size: .8rem; }
+.household input:not([type=checkbox]), .household select, .household textarea {
+    width: 100%; box-sizing: border-box; padding: .5rem .65rem; font: inherit; font-size: 1rem;
+    color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: .4rem;
+}
+.household textarea { resize: vertical; }
+.household input:focus-visible, .household select:focus-visible, .household textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.check { display: inline-flex; gap: .5rem; align-items: center; cursor: pointer; }
+.check input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); }
+.guest-rows td { padding: .35rem .4rem; border: 0; vertical-align: middle; }
+.guest-rows th { padding: 0 .4rem .3rem; border: 0; }
+.guest-rows td:first-child { min-width: 12rem; }
+.guest-rows .check span { font-size: .85rem; color: var(--muted); }
+@media (min-width: 46rem) { .guest-rows .check span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 45.99rem) {
+    .guest-rows tr { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .6rem; padding: .75rem 0; }
+    .guest-rows td { padding: 0; }
+    .guest-rows td:first-child { grid-column: 1 / -1; min-width: 0; }
+}
+.form-actions { display: flex; gap: .75rem; justify-content: flex-end; margin: 0 0 2.5rem; }
+.danger { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; border-color: color-mix(in oklab, #c0392b 35%, var(--line)); }
+.danger .section-title { margin: 0; }
+.notice ul { margin: .4rem 0 0; padding-left: 1.2rem; }
+.notice p { margin: 0; }
+
+/* Import preview. */
+.plan { list-style: none; margin: 0 0 1rem; padding: 0; }
+.plan li { padding: .65rem 0; border-bottom: 1px solid var(--line); }
+.plan li > div { margin-top: .2rem; }
+.flag { margin-top: .4rem; padding: .35rem .7rem; border-radius: .4rem; background: var(--tint); }
