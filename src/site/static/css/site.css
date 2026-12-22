@@ -628,7 +628,6 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp-add:hover { border-color: var(--accent); }
 .rsvp-add span { color: var(--accent); }
 .rsvp-more { text-decoration: none; }
-.rsvp-more span { color: var(--accent); }
 .rsvp-more-row { margin: .35rem 0 0; }
 .rsvp-field-head { margin: 1rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; }
 .rsvp-field-head .rsvp-field-label { margin: 0; }
