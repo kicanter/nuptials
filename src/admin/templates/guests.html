@@ -46,7 +46,7 @@
 		<td>
 			<ul class="guests">
 			{{range .Guests}}
-				<li>{{.Name}}{{if .Child}} <span class="detail">(child)</span>{{end}} {{template "chip" .}}</li>
+				<li><span>{{.Name}}{{if .Child}} <span class="detail">(child)</span>{{end}}</span> {{template "chip" .}}</li>
 			{{end}}
 			{{with .OpenSeats}}{{if gt . 0}}<li class="detail">+{{.}} open {{plural . "seat" "seats"}}</li>{{end}}{{end}}
 			</ul>

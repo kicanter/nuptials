@@ -18,6 +18,8 @@ th, td { text-align: left; vertical-align: top; padding: .65rem .75rem; border-b
 th { font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: .12em; color: var(--muted); }
 td.num, th.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .guests { list-style: none; margin: 0; padding: 0; }
+.guests li { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.guests .chip { flex: none; margin-left: 0; }
 .chip { display: inline-block; min-width: 4.2rem; margin-left: .4rem; padding: 0 .5rem; border-radius: .3rem; font-size: .8rem; text-align: center; background: var(--line); color: var(--muted); }
 .chip.yes { background: var(--accent); color: var(--choc-deep); }
 .chip.no { background: transparent; border: 1px solid var(--line); }
