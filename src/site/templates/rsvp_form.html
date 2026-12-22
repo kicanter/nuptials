@@ -53,7 +53,7 @@
 					<button type="button" class="rsvp-remove" hidden aria-label="Remove this guest">Remove</button>
 				</div>
 				{{template "meal" (dict "Name" (printf "x%d.meal" $i) "Value" $g.Meal "Meals" $d.Meals)}}
-				<label class="rsvp-field"><span>Dietary restrictions</span><input name="x{{$i}}.dietary" value="{{$g.Dietary}}" autocomplete="off" placeholder="Optional"></label>
+				<label class="rsvp-field"><span>Dietary restrictions</span><input name="x{{$i}}.dietary" value="{{$g.Dietary}}" autocomplete="off" placeholder="Allergies, vegetarian, … (optional)"></label>
 			</div>
 			{{end}}
 			<button type="button" class="rsvp-add" hidden><span aria-hidden="true">+</span> Add a guest</button>
