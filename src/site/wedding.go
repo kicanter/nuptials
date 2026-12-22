@@ -11,7 +11,9 @@ type Wedding struct {
 	URL      string    // canonical address, for link previews
 	Date     time.Time // zero until it's set; the page says so
 	Place    string    // city, ST
-	RSVPBy   time.Time
+	RSVPBy   time.Time // the last day to reply; zero means no deadline yet
+	Meals    []string  // the meal choices on the RSVP form; none means it doesn't ask
+	Email    string    // where guests write to us
 	Venue    Venue
 	Events   []Event // shown in this order
 	Stay     []Note  // travel and hotel notes
@@ -80,6 +82,9 @@ var Details = Wedding{
 		{Name: "Registry link to come", URL: "canter.wedding"},
 	},
 	Accent: "pink",
+	Email:  "kl@canter.wedding",
+	// RSVPBy: at(2028, time.April, 22, 0, 0), once the invitations are printed
+	// Meals: []string{"Beef", "Fish", "Vegetarian"}, once the caterer's set
 }
 
 func mustLoadLocation(name string) *time.Location {

@@ -4,7 +4,7 @@
 {{with .Problems}}<div class="notice error" role="alert"><p>Not saved yet:</p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 {{with .Warnings}}<div class="notice" role="status"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 
-<form class="household" method="post" action="{{if .H.ID}}/guests/{{.H.ID}}{{else}}/guests{{end}}">
+<form class="party" method="post" action="{{if .H.ID}}/guests/{{.H.ID}}{{else}}/guests{{end}}">
 	{{if .H.Code}}
 	<div class="rsvp-code">
 		<img src="/guests/{{.H.ID}}/qr.svg" width="132" height="132" alt="QR code for {{.RSVPLink}}">
@@ -18,9 +18,9 @@
 	{{end}}
 
 	<fieldset>
-		<legend>Household</legend>
+		<legend>Party</legend>
 		<div class="fields">
-			<label>Name <span class="detail">for you; needn't be unique</span><input name="name" value="{{.H.Name}}" required autocomplete="off" placeholder="Smith family (Jane &amp; John)"></label>
+			<label>Name <span class="detail">guests see it when they search</span><input name="name" value="{{.H.Name}}" required autocomplete="off" placeholder="Smith family"></label>
 			<label>Envelope line<input name="addressed_to" value="{{.H.AddressedTo}}" autocomplete="off" placeholder="Mr. and Mrs. John Smith"></label>
 			<label>Seats <span class="detail">blank for open</span><input name="seats" value="{{.Seats}}" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
 			<label>Side
@@ -96,14 +96,14 @@
 		<label>Private, for you two<textarea name="notes" rows="3">{{.H.Notes}}</textarea></label>
 	</fieldset>
 
-	<div class="form-actions"><button class="button" type="submit">{{if .H.ID}}Save{{else}}Add household{{end}}</button></div>
+	<div class="form-actions"><button class="button" type="submit">{{if .H.ID}}Save{{else}}Add party{{end}}</button></div>
 </form>
 
 {{if .H.ID}}
 <form class="danger" method="post" action="/guests/{{.H.ID}}/delete">
 	<h2 class="section-title">Delete</h2>
 	<label class="check"><input type="checkbox" name="confirm" value="yes" required><span>Delete {{.H.Name}} and its {{len .H.Guests}} {{plural (len .H.Guests) "guest" "guests"}}{{if .H.Replied}}, including their reply{{end}}. This can't be undone.</span></label>
-	<button class="button" type="submit">Delete household</button>
+	<button class="button" type="submit">Delete party</button>
 </form>
 {{end}}
 {{end}}

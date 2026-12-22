@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// limiter allows max attempts per key per window (fixed window).
-type limiter struct {
+// Limiter allows max attempts per key per window (fixed window).
+type Limiter struct {
 	mu     sync.Mutex
 	max    int
 	window time.Duration
@@ -18,11 +18,13 @@ type bucket struct {
 	start time.Time
 }
 
-func newLimiter(max int, window time.Duration) *limiter {
-	return &limiter{max: max, window: window, seen: map[string]*bucket{}}
+// NewLimiter allows max attempts per key in each window.
+func NewLimiter(max int, window time.Duration) *Limiter {
+	return &Limiter{max: max, window: window, seen: map[string]*bucket{}}
 }
 
-func (l *limiter) allow(key string) bool {
+// Allow counts an attempt for key and says whether it's within the limit.
+func (l *Limiter) Allow(key string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	now := time.Now()

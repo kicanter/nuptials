@@ -13,9 +13,9 @@ import (
 	"os"
 	"regexp"
 	"strconv"
-	"strings"
 	"time"
 
+	"nuptials/src/gate"
 	"nuptials/src/store"
 )
 
@@ -34,19 +34,25 @@ var sections = []section{
 }
 
 type Site struct {
-	log *slog.Logger
-	fs  fs.FS
-	dev bool // read templates and static files from disk on every request
+	log   *slog.Logger
+	fs    fs.FS
+	dev   bool // read templates and static files from disk on every request
+	store *store.Store
+
+	// Per visitor: name searches, and code attempts (wrong codes and
+	// unknown code links), so neither guest names nor codes can be harvested.
+	searches, codes *gate.Limiter
 }
 
 // New serves from the embedded files, or from src/site on disk when dev is set
 // so template and CSS edits show up on refresh.
-func New(log *slog.Logger, dev bool) *Site {
+func New(log *slog.Logger, st *store.Store, dev bool) *Site {
 	var fsys fs.FS = embedded
 	if dev {
 		fsys = os.DirFS("src/site")
 	}
-	return &Site{log: log, fs: fsys, dev: dev}
+	return &Site{log: log, fs: fsys, dev: dev, store: st,
+		searches: gate.NewLimiter(60, time.Minute), codes: gate.NewLimiter(20, 15*time.Minute)}
 }
 
 // Static is the site's static files (CSS, fonts, icons), for the admin pages
@@ -56,7 +62,7 @@ func (s *Site) Static() fs.FS {
 	return static
 }
 
-// codeRe is a household code, as the store makes them.
+// codeRe is a party's code, as the store makes them.
 var codeRe = regexp.MustCompile(`^[` + store.CodeAlphabet + `]{6}$`)
 
 // Wrapper guards the routes, e.g. the pre-launch gate. nil means none.
@@ -75,20 +81,9 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 	mux.Handle("GET /static/", files)
 
 	mux.HandleFunc("GET /{$}", s.page("home", http.StatusOK))
-	mux.HandleFunc("GET /rsvp", s.page("rsvp", http.StatusOK))
-	// A household's link, from the QR code on its invitation. Codes arrive in
-	// upper case from the QR; any case works. The form that uses the code
-	// comes with the RSVP; until then it's the RSVP page.
-	rsvp, notFound := s.page("rsvp", http.StatusOK), s.page("notfound", http.StatusNotFound)
-	mux.HandleFunc("GET /rsvp/{code}", func(w http.ResponseWriter, r *http.Request) {
-		if !codeRe.MatchString(strings.ToUpper(r.PathValue("code"))) {
-			notFound(w, r)
-			return
-		}
-		rsvp(w, r)
-	})
-	// The confirmation a guest lands on after replying. Until the RSVP form
-	// exists it's only reachable in dev, to preview it (and its petals).
+	s.rsvpRoutes(mux)
+	// The thank-you page without a reply behind it, to preview it (and its
+	// petals) in dev. Guests land on /rsvp/<code>/thanks.
 	if s.dev {
 		mux.HandleFunc("GET /rsvp/thanks", s.page("thanks", http.StatusOK))
 	}
@@ -118,6 +113,7 @@ type pageData struct {
 	Brown    string // dev preview only
 	Next     string // splash: where to go after unlocking
 	Error    string // splash
+	RSVP     rsvpData
 }
 
 func (s *Site) data(r *http.Request) pageData {
@@ -154,7 +150,15 @@ var funcs = template.FuncMap{
 		return t.Format("Monday, January 2, 2006")
 	},
 	"countdown": countdown,
-	"iso":       func(t time.Time) string { return t.Format("2006-01-02") },
+	// dict passes several values to a template: dict "Name" x "Value" y.
+	"dict": func(kv ...any) map[string]any {
+		m := map[string]any{}
+		for i := 0; i+1 < len(kv); i += 2 {
+			m[kv[i].(string)] = kv[i+1]
+		}
+		return m
+	},
+	"iso": func(t time.Time) string { return t.Format("2006-01-02") },
 	"time": func(t time.Time) string {
 		if t.IsZero() {
 			return ""
@@ -239,7 +243,7 @@ func (s *Site) fail(w http.ResponseWriter, err error) {
 // visitor. Also fills the cache before requests arrive, so it's never written
 // concurrently.
 func (s *Site) Check() error {
-	for _, name := range []string{"home", "rsvp", "thanks", "notfound", "splash"} {
+	for _, name := range []string{"home", "rsvp", "rsvp_find", "rsvp_form", "thanks", "notfound", "splash"} {
 		t, err := template.New("").Funcs(funcs).ParseFS(s.fs, "templates/layout.html", "templates/"+name+".html")
 		if err != nil {
 			return err

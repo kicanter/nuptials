@@ -1,13 +1,43 @@
 {{define "title"}}RSVP · {{.W.Names}}{{end}}
 
 {{define "content"}}
-<section class="section page page-center">
+<section class="section page page-center rsvp">
 	<p class="eyebrow">RSVP</p>
 	<h1>Will you join us?</h1>
-	<p class="lede">{{with date .W.RSVPBy}}Kindly reply by {{.}}.{{else}}RSVP opens once invitations go out.{{end}}</p>
-	<div class="card">
-		<p>Find your invitation by name, then let us know who's coming, meal choices, and any dietary needs.</p>
-		<p class="muted">Coming soon.</p>
+	<p class="lede">{{with date .W.RSVPBy}}Kindly reply by {{.}}.{{else}}We'd love to know if you can make it.{{end}}</p>
+
+	{{with .RSVP.Error}}<p class="rsvp-error" role="alert">{{.}}</p>{{end}}
+
+	<form class="rsvp-search" method="get" action="/rsvp" role="search">
+		<label for="q">Find your invitation</label>
+		<div class="combo">
+			<input id="q" name="q" value="{{.RSVP.Query}}" placeholder="Your name" autocomplete="off" autocapitalize="words" spellcheck="false"
+				role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list" minlength="2" required>
+			<ul id="suggestions" class="suggestions" role="listbox" hidden></ul>
+		</div>
+		<button class="button" type="submit">Search</button>
+	</form>
+
+	{{if .RSVP.Searched}}
+	<div class="results">
+		{{with .RSVP.Matches}}
+		<p class="muted">Choose your invitation:</p>
+		<ul>{{range .}}<li><a href="/rsvp/find?id={{.ID}}">{{.Name}}{{with .Place}} <span class="muted">· {{.}}</span>{{end}}</a></li>{{end}}</ul>
+		{{else}}
+		<p class="muted">We couldn't find “{{.RSVP.Query}}”. Try the name on your envelope, or the code on your invitation.</p>
+		{{end}}
 	</div>
+	{{end}}
+
+	<form class="rsvp-code-form" method="get" action="/rsvp/go">
+		<label for="code">Or enter the code from your invitation</label>
+		<div class="row">
+			<input id="code" name="code" placeholder="K7M2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required>
+			<button class="button" type="submit">Go</button>
+		</div>
+	</form>
+
+	<p class="muted rsvp-help">Trouble finding it? Write to us at <a href="mailto:{{.W.Email}}">{{.W.Email}}</a>.</p>
 </section>
+<script src="/static/js/rsvp.js" defer></script>
 {{end}}

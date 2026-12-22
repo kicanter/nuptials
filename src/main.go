@@ -33,16 +33,16 @@ func run(log *slog.Logger) error {
 	addr := env("ADDR", "127.0.0.1:4321")
 
 	dev := env("DEV", "") != ""
-	s := site.New(log, dev)
-	if err := s.Check(); err != nil {
-		return err
-	}
-
 	st, err := store.Open(env("DB_PATH", "data/nuptials.db"))
 	if err != nil {
 		return err
 	}
 	defer st.Close()
+
+	s := site.New(log, st, dev)
+	if err := s.Check(); err != nil {
+		return err
+	}
 
 	// The splash gate is on unless explicitly disabled, so a misconfigured
 	// deploy stays hidden rather than going public. Set GATE=off at launch.

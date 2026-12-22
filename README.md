@@ -19,12 +19,12 @@ Self-hosted wedding site.
 src/
   main.go              config, gate, the public and admin servers, graceful shutdown
   gate/                pre-launch splash + shared-password unlock
-  store/               guest list and RSVPs in SQLite; households, import preview, CSV export, totals
+  store/               guest list and RSVPs in SQLite; parties, import preview, CSV export, totals
   admin/               the couple's guest list page, on its own private listener
   site/
     wedding.go         names, date, venue, events, travel, FAQ, registry, accent: edit here
     site.go            routes, rendering, middleware
-    templates/         layout.html, home.html (every section), rsvp, notfound, splash
+    templates/         layout.html, home.html (every section), rsvp*, thanks, notfound, splash
     static/            css, js (garden.js backdrop, countdown.js), fonts, icons, og.png
                        (link preview), robots.txt, site.webmanifest; embedded, served
                        at /static/ (icons, robots and manifest also at the root)
@@ -40,7 +40,11 @@ docs/deploy.md         homesrv deploy and launch
 
 The home page holds every section. `/schedule`, `/travel`, `/faq` and
 `/registry` redirect to `/#<section>`, so each has a short link to share.
-`/rsvp` is its own page.
+`/rsvp` is its own page: guests find their invitation by name (with
+suggestions) and confirm with the code on their card, or scan the card's QR,
+which opens `/rsvp/<code>` directly. The code is what lets a party reply;
+finding a party by name never does. Replies can change until `RSVPBy` in
+`wedding.go`; `Meals` there turns on the meal question.
 
 ## Dev
 ```sh
@@ -55,28 +59,28 @@ make test
 `data/nuptials.db` (gitignored). `/rsvp/thanks` previews the RSVP confirmation.
 
 ## Admin
-The guest list (add, edit and delete households; record replies that came by
+The guest list (add, edit and delete parties; record replies that came by
 phone), totals, responses, and CSV import/export. It never shares the public
 listener: in production it's a Unix socket reached over SSH, and
 admin.canter.wedding behind oauth2-proxy with Cognito sign-in and an email
 allowlist (see `docs/deploy.md`). It has no login of its own.
 
-Each household gets a six-character code, its key. Import the guest list sheet
-as CSV, one row per household:
+Each party gets a six-character code, its key. Import the guest list sheet
+as CSV, one row per party:
 
 ```csv
-household,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
+party,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
 Smith family,Mr. and Mrs. John Smith,Jane Smith; John Smith,Max Smith,4,jane@example.com,,1 Main St,,Austin,TX,78701,United States,Kieran,college,,
 ```
 
 The import shows a preview first: new rows (possible duplicates need a tick),
-changes to households whose code matches, and households missing from the
+changes to parties whose code matches, and parties missing from the
 sheet (removed only if ticked). Imports never change replies. Export
-households afterwards and paste the codes into the sheet.
+parties afterwards and paste the codes into the sheet.
 
-Each household's page shows its QR code (SVG for print, PNG), which opens
+Each party's page shows its QR code (SVG for print, PNG), which opens
 `canter.wedding/rsvp/<code>`; Guests → QR codes downloads them all, with a CSV
-of codes and links. The households export has an `rsvp_url` column for print
+of codes and links. The parties export has an `rsvp_url` column for print
 shops and mail merge.
 
 ## Search and previews

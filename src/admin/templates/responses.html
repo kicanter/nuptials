@@ -4,12 +4,12 @@
 <h2 class="section-title">Attending</h2>
 {{with .Attending}}
 <table>
-	<thead><tr><th>Guest</th><th>Household</th><th>Meal</th><th>Dietary needs</th></tr></thead>
+	<thead><tr><th>Guest</th><th>Party</th><th>Meal</th><th>Dietary needs</th></tr></thead>
 	<tbody>
 	{{range .}}
 	<tr>
 		<td>{{.Guest.Name}}{{if .Guest.Child}} <span class="detail">(child)</span>{{end}}</td>
-		<td>{{.Household}}</td>
+		<td>{{.Party}}</td>
 		<td>{{.Guest.Meal}}</td>
 		<td>{{.Guest.Dietary}}</td>
 	</tr>
@@ -23,7 +23,7 @@
 {{with .Declined}}
 <h2 class="section-title">Declined</h2>
 <ul class="recent">
-	{{range .}}<li><span>{{.Guest.Name}}</span><span class="detail">{{.Household}}</span></li>{{end}}
+	{{range .}}<li><span>{{.Guest.Name}}</span><span class="detail">{{.Party}}</span></li>{{end}}
 </ul>
 {{end}}
 {{end}}

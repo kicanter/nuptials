@@ -49,9 +49,9 @@ var nav = []navItem{
 	{"/", "Overview", ""},
 	{"/guests", "Guests", ""},
 	{"/responses", "Responses", ""},
-	{"/seating", "Seating", "Tables with their shape and capacity, guests assigned to them with households kept together, and printable table lists and place cards. Once the venue and its layout are known."},
-	{"/gifts", "Gifts", "What each household gave, and whether you've sent a thank-you note. It can import what the registry reports purchased."},
-	{"/email", "Email", "Confirmations, reminders to households that haven't replied, and updates to everyone or just those attending, sent through Amazon SES. Every send is logged."},
+	{"/seating", "Seating", "Tables with their shape and capacity, guests assigned to them with parties kept together, and printable table lists and place cards. Once the venue and its layout are known."},
+	{"/gifts", "Gifts", "What each party gave, and whether you've sent a thank-you note. It can import what the registry reports purchased."},
+	{"/email", "Email", "Confirmations, reminders to parties that haven't replied, and updates to everyone or just those attending, sent through Amazon SES. Every send is logged."},
 }
 
 type Admin struct {
@@ -66,7 +66,7 @@ type Admin struct {
 }
 
 // New serves the admin pages. static is the site's static files; couple is
-// for the page title and the side a household is on; site is the public
+// for the page title and the side a party is on; site is the public
 // address the RSVP links and QR codes point at.
 func New(log *slog.Logger, st *store.Store, static fs.FS, couple [2]string, site string, dev bool) *Admin {
 	var fsys fs.FS = embedded
@@ -100,19 +100,19 @@ func (a *Admin) routes() http.Handler {
 			mux.HandleFunc("GET "+item.Path, a.soon(item))
 		}
 	}
-	mux.HandleFunc("GET /guests/new", a.newHousehold)
-	mux.HandleFunc("POST /guests", a.createHousehold)
-	mux.HandleFunc("GET /guests/{id}", a.editHousehold)
-	mux.HandleFunc("POST /guests/{id}", a.updateHousehold)
-	mux.HandleFunc("POST /guests/{id}/delete", a.deleteHousehold)
+	mux.HandleFunc("GET /guests/new", a.newParty)
+	mux.HandleFunc("POST /guests", a.createParty)
+	mux.HandleFunc("GET /guests/{id}", a.editParty)
+	mux.HandleFunc("POST /guests/{id}", a.updateParty)
+	mux.HandleFunc("POST /guests/{id}/delete", a.deleteParty)
 	mux.HandleFunc("POST /import", a.importPreview)
 	mux.HandleFunc("POST /import/apply", a.importApply)
 	mux.HandleFunc("GET /guests/{id}/qr.svg", a.qrCode("svg"))
 	mux.HandleFunc("GET /guests/{id}/qr.png", a.qrCode("png"))
 	mux.HandleFunc("GET /export/qr.zip", a.qrZip)
-	mux.HandleFunc("GET /export/households.csv", a.export(func(w io.Writer, hs []store.Household) error {
+	mux.HandleFunc("GET /export/parties.csv", a.export(func(w io.Writer, hs []store.Party) error {
 		return store.ExportSheet(w, hs, a.rsvpLink)
-	}, "households"))
+	}, "parties"))
 	mux.HandleFunc("GET /export/guests.csv", a.export(store.ExportGuests, "guests"))
 	return mux
 }
@@ -216,18 +216,18 @@ type pageData struct {
 	Nav                []navItem
 	Flash, Error       string
 	Couple             [2]string
-	RSVPLink           string // the household form: its link, as printed
+	RSVPLink           string // the party form: its link, as printed
 	User               user   // signed in through the proxy; empty over the tunnel
 
-	Households []store.Household
-	Totals     store.Totals
-	Recent     []store.Household // overview: latest replies first
-	Attending  []guestRow        // responses
-	Declined   []guestRow
-	Soon       string // pages not built yet: what's planned
+	Parties   []store.Party
+	Totals    store.Totals
+	Recent    []store.Party // overview: latest replies first
+	Attending []guestRow    // responses
+	Declined  []guestRow
+	Soon      string // pages not built yet: what's planned
 
-	// The household form.
-	H          store.Household
+	// The party form.
+	H          store.Party
 	FormGuests []store.Guest // its guests plus blank rows for adding
 	Problems   []string
 	Warnings   []string
@@ -242,8 +242,8 @@ type pageData struct {
 }
 
 type guestRow struct {
-	Household string
-	Guest     store.Guest
+	Party string
+	Guest store.Guest
 }
 
 func (a *Admin) page(r *http.Request, path, title string) pageData {
@@ -254,12 +254,12 @@ func (a *Admin) page(r *http.Request, path, title string) pageData {
 
 // load fills in the guest list and its totals.
 func (a *Admin) load(w http.ResponseWriter, r *http.Request, d *pageData) bool {
-	hs, err := a.store.Households(r.Context())
+	hs, err := a.store.Parties(r.Context())
 	if err != nil {
 		a.fail(w, err)
 		return false
 	}
-	d.Households, d.Totals = hs, store.Tally(hs)
+	d.Parties, d.Totals = hs, store.Tally(hs)
 	return true
 }
 
@@ -268,12 +268,12 @@ func (a *Admin) overview(w http.ResponseWriter, r *http.Request) {
 	if !a.load(w, r, &d) {
 		return
 	}
-	for _, h := range d.Households {
+	for _, h := range d.Parties {
 		if !h.RespondedAt.IsZero() {
 			d.Recent = append(d.Recent, h)
 		}
 	}
-	slices.SortFunc(d.Recent, func(x, y store.Household) int { return y.RespondedAt.Compare(x.RespondedAt) })
+	slices.SortFunc(d.Recent, func(x, y store.Party) int { return y.RespondedAt.Compare(x.RespondedAt) })
 	d.Recent = d.Recent[:min(len(d.Recent), 10)]
 	a.render(w, "overview", d)
 }
@@ -290,7 +290,7 @@ func (a *Admin) responses(w http.ResponseWriter, r *http.Request) {
 	if !a.load(w, r, &d) {
 		return
 	}
-	for _, h := range d.Households {
+	for _, h := range d.Parties {
 		for _, g := range h.Guests {
 			switch g.Status() {
 			case "yes":
@@ -315,8 +315,8 @@ func (a *Admin) soon(item navItem) http.HandlerFunc {
 const blankGuests = 3
 
 // showForm renders the add/edit form for h, with any problems from saving it.
-func (a *Admin) showForm(w http.ResponseWriter, r *http.Request, h store.Household, seats string, problems, warnings []string) {
-	title := "Add a household"
+func (a *Admin) showForm(w http.ResponseWriter, r *http.Request, h store.Party, seats string, problems, warnings []string) {
+	title := "Add a party"
 	if h.ID != 0 {
 		title = h.Name
 	}
@@ -330,15 +330,15 @@ func (a *Admin) showForm(w http.ResponseWriter, r *http.Request, h store.Househo
 	if len(problems) > 0 {
 		w.WriteHeader(http.StatusUnprocessableEntity)
 	}
-	a.render(w, "household", d)
+	a.render(w, "party", d)
 }
 
-func (a *Admin) newHousehold(w http.ResponseWriter, r *http.Request) {
-	a.showForm(w, r, store.Household{Country: "United States"}, "", nil, nil)
+func (a *Admin) newParty(w http.ResponseWriter, r *http.Request) {
+	a.showForm(w, r, store.Party{Country: "United States"}, "", nil, nil)
 }
 
-func (a *Admin) editHousehold(w http.ResponseWriter, r *http.Request) {
-	h, ok := a.household(w, r)
+func (a *Admin) editParty(w http.ResponseWriter, r *http.Request) {
+	h, ok := a.party(w, r)
 	if !ok {
 		return
 	}
@@ -350,14 +350,14 @@ func (a *Admin) editHousehold(w http.ResponseWriter, r *http.Request) {
 	a.showForm(w, r, h, seats, nil, warnings)
 }
 
-// household loads the household named in the path, or answers 404.
-func (a *Admin) household(w http.ResponseWriter, r *http.Request) (store.Household, bool) {
+// party loads the party named in the path, or answers 404.
+func (a *Admin) party(w http.ResponseWriter, r *http.Request) (store.Party, bool) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil {
 		http.NotFound(w, r)
-		return store.Household{}, false
+		return store.Party{}, false
 	}
-	h, err := a.store.Household(r.Context(), id)
+	h, err := a.store.Party(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return h, false
@@ -369,8 +369,8 @@ func (a *Admin) household(w http.ResponseWriter, r *http.Request) (store.Househo
 	return h, true
 }
 
-func (a *Admin) createHousehold(w http.ResponseWriter, r *http.Request) {
-	h, seats, problems := readForm(r, store.Household{})
+func (a *Admin) createParty(w http.ResponseWriter, r *http.Request) {
+	h, seats, problems := readForm(r, store.Party{})
 	more, warnings := h.Clean()
 	if problems = append(problems, more...); len(problems) > 0 {
 		a.showForm(w, r, h, seats, problems, warnings)
@@ -380,12 +380,12 @@ func (a *Admin) createHousehold(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	a.log.Info("household added", "code", h.Code)
+	a.log.Info("party added", "code", h.Code)
 	toGuests(w, r, "flash", fmt.Sprintf("Added %s (code %s).", h.Name, h.Code))
 }
 
-func (a *Admin) updateHousehold(w http.ResponseWriter, r *http.Request) {
-	cur, ok := a.household(w, r)
+func (a *Admin) updateParty(w http.ResponseWriter, r *http.Request) {
+	cur, ok := a.party(w, r)
 	if !ok {
 		return
 	}
@@ -399,12 +399,12 @@ func (a *Admin) updateHousehold(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	a.log.Info("household saved", "code", h.Code)
+	a.log.Info("party saved", "code", h.Code)
 	toGuests(w, r, "flash", "Saved "+h.Name+".")
 }
 
-func (a *Admin) deleteHousehold(w http.ResponseWriter, r *http.Request) {
-	h, ok := a.household(w, r)
+func (a *Admin) deleteParty(w http.ResponseWriter, r *http.Request) {
+	h, ok := a.party(w, r)
 	if !ok {
 		return
 	}
@@ -416,14 +416,14 @@ func (a *Admin) deleteHousehold(w http.ResponseWriter, r *http.Request) {
 		a.fail(w, err)
 		return
 	}
-	a.log.Info("household deleted", "code", h.Code)
+	a.log.Info("party deleted", "code", h.Code)
 	toGuests(w, r, "flash", "Deleted "+h.Name+".")
 }
 
-// readForm reads the household form over cur, the household as saved (or
+// readForm reads the party form over cur, the party as saved (or
 // empty when adding). Guests keep their ids, so replies stay with the right
 // person; ticked rows are removed.
-func readForm(r *http.Request, cur store.Household) (store.Household, string, []string) {
+func readForm(r *http.Request, cur store.Party) (store.Party, string, []string) {
 	h := cur
 	f := r.FormValue
 	h.Name, h.AddressedTo = f("name"), f("addressed_to")
@@ -460,7 +460,7 @@ func readForm(r *http.Request, cur store.Household) (store.Household, string, []
 		if id, err := strconv.ParseInt(f(p+"id"), 10, 64); err == nil {
 			var ok bool
 			if g, ok = saved[id]; !ok {
-				continue // not this household's guest
+				continue // not this party's guest
 			}
 		}
 		g.Name, g.Child, g.Meal, g.Dietary = f(p+"name"), f(p+"child") == "yes", f(p+"meal"), f(p+"dietary")
@@ -529,18 +529,18 @@ func (a *Admin) importApply(w http.ResponseWriter, r *http.Request) {
 		msg += fmt.Sprintf(" Left out %d possible %s.", res.Skipped, plural(res.Skipped, "duplicate", "duplicates"))
 	}
 	if res.Added > 0 {
-		msg += " Export households to copy the new codes into the sheet."
+		msg += " Export parties to copy the new codes into the sheet."
 	}
 	toGuests(w, r, "flash", msg)
 }
 
 func (a *Admin) rsvpLink(code string) string { return qr.Link(a.site, code) }
 
-// qrCode serves a household's QR code, named for the household so a folder
+// qrCode serves a party's QR code, named for the party so a folder
 // of downloads stays readable.
 func (a *Admin) qrCode(kind string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		h, ok := a.household(w, r)
+		h, ok := a.party(w, r)
 		if !ok {
 			return
 		}
@@ -566,10 +566,10 @@ func qrFile(kind, text string) ([]byte, string, error) {
 	return []byte(s), "image/svg+xml", err
 }
 
-// qrZip is every household's QR code, as SVG for print and PNG for anything
+// qrZip is every party's QR code, as SVG for print and PNG for anything
 // that won't take SVG, plus a CSV of names, codes and links.
 func (a *Admin) qrZip(w http.ResponseWriter, r *http.Request) {
-	hs, err := a.store.Households(r.Context())
+	hs, err := a.store.Parties(r.Context())
 	if err != nil {
 		a.fail(w, err)
 		return
@@ -578,7 +578,7 @@ func (a *Admin) qrZip(w http.ResponseWriter, r *http.Request) {
 	zw := zip.NewWriter(&buf)
 	var list bytes.Buffer // written last: a zip entry can't be added to after the next one starts
 	cw := csv.NewWriter(&list)
-	cw.Write([]string{"household", "addressed_to", "code", "rsvp_url", "file"})
+	cw.Write([]string{"party", "addressed_to", "code", "rsvp_url", "file"})
 	for _, h := range hs {
 		name := fileName(h)
 		cw.Write([]string{h.Name, h.AddressedTo, h.Code, a.rsvpLink(h.Code), name})
@@ -604,9 +604,9 @@ func (a *Admin) qrZip(w http.ResponseWriter, r *http.Request) {
 	w.Write(buf.Bytes())
 }
 
-// fileName is "Smith family - K7M2QX": the household's name made safe for a
-// file name, then its code, so two households of one name don't collide.
-func fileName(h store.Household) string {
+// fileName is "Smith family - K7M2QX": the party's name made safe for a
+// file name, then its code, so two parties of one name don't collide.
+func fileName(h store.Party) string {
 	safe := strings.Map(func(r rune) rune {
 		if strings.ContainsRune(`/\:*?"<>|`, r) || r < ' ' {
 			return -1
@@ -616,9 +616,9 @@ func fileName(h store.Household) string {
 	return strings.TrimSpace(safe) + " - " + h.Code
 }
 
-func (a *Admin) export(write func(io.Writer, []store.Household) error, name string) http.HandlerFunc {
+func (a *Admin) export(write func(io.Writer, []store.Party) error, name string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		hs, err := a.store.Households(r.Context())
+		hs, err := a.store.Parties(r.Context())
 		if err != nil {
 			a.fail(w, err)
 			return
@@ -654,7 +654,7 @@ var funcs = template.FuncMap{
 		return t.Format("Jan 2")
 	},
 	"join": strings.Join,
-	"seats": func(h store.Household) string {
+	"seats": func(h store.Party) string {
 		if h.Seats == nil {
 			return "open"
 		}
@@ -698,7 +698,7 @@ func (a *Admin) parse(name string) (*template.Template, error) {
 
 // Check parses every page, so a broken template fails at startup.
 func (a *Admin) Check() error {
-	for _, name := range []string{"overview", "guests", "household", "import", "responses", "soon"} {
+	for _, name := range []string{"overview", "guests", "party", "import", "responses", "soon"} {
 		if _, err := a.parse(name); err != nil {
 			return err
 		}

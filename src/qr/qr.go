@@ -8,7 +8,7 @@ import (
 	"rsc.io/qr"
 )
 
-// URL is a household's RSVP link as the QR code holds it: upper case, so it
+// URL is a party's RSVP link as the QR code holds it: upper case, so it
 // fits QR's compact alphanumeric mode (version 2, 25×25, at level M). The
 // site serves /rsvp/<code> case-insensitively, and host names ignore case.
 func URL(base, code string) string {

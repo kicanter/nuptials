@@ -20,7 +20,7 @@ func open(t *testing.T) *Store {
 	return s
 }
 
-const sheet = `household,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
+const sheet = `party,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
 # Example family,The Examples,Ann Example,,,,,,,,,,United States,,,,
 Smith family,Mr. and Mrs. John Smith,Jane Smith; John Smith,Max Smith,4,jane@example.com; john@example.com,,1 Main St,,Austin,tx,78701,USA,Kieran,"college, family",,
 Schmidt,Familie Schmidt,Anna Schmidt,,,,,Hauptstr. 1,,Berlin,,10115,Germany,Larissa,,,
@@ -38,10 +38,10 @@ func TestImportPlanApply(t *testing.T) {
 	if err != nil || res.Added != 2 {
 		t.Fatalf("apply: %+v, %v", res, err)
 	}
-	hs, _ := s.Households(ctx)
+	hs, _ := s.Parties(ctx)
 	if len(hs) != 2 || hs[0].Name != "Schmidt" || hs[0].Seats != nil || hs[1].Country != "United States" || hs[1].State != "TX" ||
 		len(hs[1].Emails) != 2 || len(hs[1].Groups) != 2 || len(hs[1].Guests) != 3 || !hs[1].Guests[2].Child {
-		t.Fatalf("households: %+v", hs)
+		t.Fatalf("parties: %+v", hs)
 	}
 	if !regexp.MustCompile(`^[`+CodeAlphabet+`]{6}$`).MatchString(hs[0].Code) || hs[0].Code == hs[1].Code {
 		t.Errorf("codes: %q %q", hs[0].Code, hs[1].Code)
@@ -79,7 +79,7 @@ func TestImportPlanApply(t *testing.T) {
 	if _, err := s.ApplyImport(ctx, strings.NewReader(edited), ImportChoices{}); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := s.Household(ctx, smith.ID)
+	got, _ := s.Party(ctx, smith.ID)
 	if got.Address1 != "2 Oak Ave" || len(got.Guests) != 4 || got.Guests[0].Meal != "Fish" || got.RespondedAt.IsZero() {
 		t.Fatalf("after edit: %+v", got)
 	}
@@ -87,7 +87,7 @@ func TestImportPlanApply(t *testing.T) {
 	// Drop Smith from the sheet: it's missing, and removing it needs both ticks.
 	only := strings.Join(without(strings.Split(edited, "\n"), "Smith family"), "\n")
 	if _, err := s.ApplyImport(ctx, strings.NewReader(only), ImportChoices{Remove: map[string]bool{smith.Code: true}}); err == nil {
-		t.Error("removed a household that replied without the second confirmation")
+		t.Error("removed a party that replied without the second confirmation")
 	}
 	if res, err := s.ApplyImport(ctx, strings.NewReader(only), ImportChoices{Remove: map[string]bool{smith.Code: true}, RemoveReplied: true}); err != nil || res.Removed != 1 {
 		t.Errorf("remove: %+v, %v", res, err)
@@ -106,12 +106,12 @@ func without(lines []string, sub string) []string {
 
 func TestImportRejectsBadRows(t *testing.T) {
 	s, ctx := open(t), context.Background()
-	h := "household,adults,seats,emails,country,code\n"
+	h := "party,adults,seats,emails,country,code\n"
 	for _, bad := range []string{
 		"name,people\nA,B\n",          // wrong header
 		h + "A,B; C,1,,US,\n",         // seats below named guests
 		h + "A,B,two,,US,\n",          // seats not a number
-		h + ",Somebody,,,US,\n",       // no household name
+		h + ",Somebody,,,US,\n",       // no party name
 		h + "A,B,,,,\n",               // no country
 		h + "A,B,,not-an-email,US,\n", // bad email
 		h + "A,B,,,US,ZZZZZZ\n",       // a code the site never made
@@ -125,35 +125,35 @@ func TestImportRejectsBadRows(t *testing.T) {
 			t.Errorf("applied %q", bad)
 		}
 	}
-	if hs, _ := s.Households(ctx); len(hs) != 0 {
-		t.Errorf("a failed import left %d households behind", len(hs))
+	if hs, _ := s.Parties(ctx); len(hs) != 0 {
+		t.Errorf("a failed import left %d parties behind", len(hs))
 	}
 }
 
 func TestSaveAndDelete(t *testing.T) {
 	s, ctx := open(t), context.Background()
-	h := Household{Name: "Doe", Country: "US", Guests: []Guest{{Name: "Alex Doe"}, {Name: "Sam Doe"}}}
+	h := Party{Name: "Doe", Country: "US", Guests: []Guest{{Name: "Alex Doe"}, {Name: "Sam Doe"}}}
 	if p, _ := h.Clean(); len(p) > 0 {
 		t.Fatal(p)
 	}
 	if err := s.Add(ctx, &h); err != nil || h.Code == "" {
 		t.Fatal(err, h.Code)
 	}
-	got, _ := s.Household(ctx, h.ID)
+	got, _ := s.Party(ctx, h.ID)
 	got.Guests = got.Guests[1:] // remove Alex
 	got.Guests = append(got.Guests, Guest{Name: "Plus One"})
 	got.Guests[0].Attending = yes()
 	if err := s.Save(ctx, got); err != nil {
 		t.Fatal(err)
 	}
-	got, _ = s.Household(ctx, h.ID)
+	got, _ = s.Party(ctx, h.ID)
 	if len(got.Guests) != 2 || got.Guests[0].Name != "Sam Doe" || got.Guests[0].Attending == nil || got.RespondedAt.IsZero() || got.Code != h.Code {
 		t.Fatalf("after save: %+v", got)
 	}
 	if err := s.Delete(ctx, h.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Household(ctx, h.ID); err != ErrNotFound {
+	if _, err := s.Party(ctx, h.ID); err != ErrNotFound {
 		t.Errorf("after delete: %v", err)
 	}
 }
@@ -184,7 +184,7 @@ func TestMigrateFromParties(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	hs, err := s.Households(context.Background())
+	hs, err := s.Parties(context.Background())
 	if err != nil || len(hs) != 1 {
 		t.Fatal(hs, err)
 	}
@@ -194,8 +194,44 @@ func TestMigrateFromParties(t *testing.T) {
 		t.Errorf("migrated: %+v", h)
 	}
 	var logs int
-	s.db.QueryRow(`SELECT count(*) FROM email_log WHERE household_id = 7`).Scan(&logs)
+	s.db.QueryRow(`SELECT count(*) FROM email_log WHERE party_id = 7`).Scan(&logs)
 	if logs != 1 {
 		t.Errorf("email log rows: %d", logs)
+	}
+}
+
+func TestMigrateFromHouseholds(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "v1.db")
+	db, err := sql.Open("sqlite", "file:"+path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{
+		`CREATE TABLE household (id INTEGER PRIMARY KEY, code TEXT NOT NULL UNIQUE, name TEXT NOT NULL, addressed_to TEXT NOT NULL DEFAULT '', seats INTEGER,
+			emails TEXT NOT NULL DEFAULT '', phones TEXT NOT NULL DEFAULT '', address1 TEXT NOT NULL DEFAULT '', address2 TEXT NOT NULL DEFAULT '',
+			city TEXT NOT NULL DEFAULT '', state TEXT NOT NULL DEFAULT '', zip TEXT NOT NULL DEFAULT '', country TEXT NOT NULL DEFAULT '',
+			side TEXT NOT NULL DEFAULT '', groups TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', save_the_date_sent TEXT, invitation_sent TEXT,
+			address_confirmed INTEGER NOT NULL DEFAULT 0, message TEXT NOT NULL DEFAULT '', responded_at TEXT, created_at TEXT, updated_at TEXT)`,
+		`CREATE TABLE guest (id INTEGER PRIMARY KEY, household_id INTEGER NOT NULL REFERENCES household(id) ON DELETE CASCADE, name TEXT NOT NULL,
+			child INTEGER NOT NULL DEFAULT 0, attending INTEGER, meal TEXT NOT NULL DEFAULT '', dietary TEXT NOT NULL DEFAULT '')`,
+		`CREATE INDEX guest_household ON guest(household_id)`,
+		`CREATE TABLE email_log (id INTEGER PRIMARY KEY, household_id INTEGER NOT NULL REFERENCES household(id) ON DELETE CASCADE, kind TEXT NOT NULL, sent_at TEXT NOT NULL, message_id TEXT NOT NULL DEFAULT '')`,
+		`INSERT INTO household (id, code, name, country) VALUES (3, 'K7M2QX', 'Doe', 'United States')`,
+		`INSERT INTO guest (household_id, name) VALUES (3, 'Alex Doe')`,
+		`PRAGMA user_version = 1`,
+	} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(q, err)
+		}
+	}
+	db.Close()
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	p, err := s.ByCode(context.Background(), "k7m2qx")
+	if err != nil || p.ID != 3 || len(p.Guests) != 1 || p.Guests[0].PlusOne {
+		t.Fatalf("migrated: %+v %v", p, err)
 	}
 }

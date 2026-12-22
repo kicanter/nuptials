@@ -1,25 +1,25 @@
 {{define "actions"}}
 <div class="actions">
-	<a class="button" href="/guests/new">Add a household</a>
+	<a class="button" href="/guests/new">Add a party</a>
 	<form method="post" action="/import" enctype="multipart/form-data">
 		<input type="file" name="csv" accept=".csv,text/csv" required aria-label="Guest list CSV">
 		<button class="button" type="submit">Import…</button>
 	</form>
-	{{if .Households}}
-	<a class="button" href="/export/households.csv" title="The sheet's columns, with codes, to paste back into the sheet">Export households</a>
+	{{if .Parties}}
+	<a class="button" href="/export/parties.csv" title="The sheet's columns, with codes, to paste back into the sheet">Export parties</a>
 	<a class="button" href="/export/guests.csv" title="One row per guest, with replies">Export guests</a>
-	<a class="button" href="/export/qr.zip" title="Every household's QR code, SVG and PNG, with a list of codes and links">QR codes</a>
+	<a class="button" href="/export/qr.zip" title="Every party's QR code, SVG and PNG, with a list of codes and links">QR codes</a>
 	{{end}}
 </div>
 {{end}}
 
 {{define "content"}}
-{{if .Households}}
-<p class="muted">{{.Totals.Households}} {{plural .Totals.Households "household" "households"}}, {{.Totals.Seats}} seats{{with .Totals.Open}} plus {{.}} open {{plural . "household" "households"}}{{end}}.</p>
-<table class="households">
-	<thead><tr><th>Household</th><th>Guests</th><th>Seats</th><th>Contact</th><th>Replied</th></tr></thead>
+{{if .Parties}}
+<p class="muted">{{.Totals.Parties}} {{plural .Totals.Parties "party" "parties"}}, {{.Totals.Seats}} seats{{with .Totals.Open}} plus {{.}} open {{plural . "party" "parties"}}{{end}}.</p>
+<table class="parties">
+	<thead><tr><th>Party</th><th>Guests</th><th>Seats</th><th>Contact</th><th>Replied</th></tr></thead>
 	<tbody>
-	{{range .Households}}
+	{{range .Parties}}
 	<tr>
 		<td>
 			<a class="row-link" href="/guests/{{.ID}}">{{.Name}}</a>
@@ -44,10 +44,10 @@
 {{else}}
 <div class="empty">
 	<h2>No guests yet</h2>
-	<p>Add households one at a time, or import the guest list sheet as a CSV, one row per household, with this header:</p>
-	<pre>household,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
+	<p>Add parties one at a time, or import the guest list sheet as a CSV, one row per party, with this header:</p>
+	<pre>party,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
 Smith family,Mr. and Mrs. John Smith,Jane Smith; John Smith,Max Smith,4,jane@example.com,,1 Main St,,Austin,TX,78701,United States,Kieran,college,,</pre>
-	<p>Separate names with semicolons. Leave <code>seats</code> blank for an open household (they say who's coming), and <code>code</code> blank for a new one. You'll see a preview before anything changes. Afterwards, export households and paste the codes into the sheet, so the next import updates those households instead of adding them again.</p>
+	<p>Separate names with semicolons. Leave <code>seats</code> blank for an open party (they say who's coming), and <code>code</code> blank for a new one. You'll see a preview before anything changes. Afterwards, export parties and paste the codes into the sheet, so the next import updates those parties instead of adding them again.</p>
 </div>
 {{end}}
 {{end}}

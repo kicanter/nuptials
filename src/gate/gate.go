@@ -43,7 +43,7 @@ type SplashFunc func(w http.ResponseWriter, r *http.Request, status int, next, m
 type Gate struct {
 	hash    []byte
 	key     []byte
-	limiter *limiter
+	limiter *Limiter
 	log     *slog.Logger
 	splash  SplashFunc
 }
@@ -69,7 +69,7 @@ func New(passwordHash string, sessionKey []byte, log *slog.Logger, splash Splash
 	return &Gate{
 		hash:    []byte(passwordHash),
 		key:     sessionKey,
-		limiter: newLimiter(10, 10*time.Minute),
+		limiter: NewLimiter(10, 10*time.Minute),
 		log:     log,
 		splash:  splash,
 	}, nil
@@ -95,7 +95,7 @@ func (g *Gate) unlock(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 	next := safeNext(r.PostFormValue("next"))
 
-	if !g.limiter.allow(clientIP(r)) {
+	if !g.limiter.Allow(ClientIP(r)) {
 		g.splash(w, r, http.StatusTooManyRequests, next, "Too many tries. Give it a few minutes.")
 		return
 	}
@@ -156,7 +156,9 @@ func safeNext(next string) string {
 
 // The server is only reachable through Caddy, which sets X-Forwarded-For and
 // X-Forwarded-Proto itself; the rightmost XFF entry is the real client.
-func clientIP(r *http.Request) string {
+// ClientIP is the caller's address: the last X-Forwarded-For hop (Caddy
+// appends the real one), or the connection's.
+func ClientIP(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
 		parts := strings.Split(xff, ",")
 		return strings.TrimSpace(parts[len(parts)-1])

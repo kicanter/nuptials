@@ -109,4 +109,4 @@ and `docker restart nuptials`. Until then the site runs and the log says
 ## Backups
 `/opt/stacks/nuptials/data/nuptials.db` holds the guest list and every RSVP.
 Back it up offsite (e.g. Litestream, or a scheduled `sqlite3 ... .backup`)
-before real RSVPs arrive. Admin → Guests → Export households is a quick manual snapshot.
+before real RSVPs arrive. Admin → Guests → Export parties is a quick manual snapshot.

@@ -7,6 +7,6 @@
 	{{range .}}<li><span>{{.Name}}</span><span class="detail">{{day .RespondedAt}}</span></li>{{end}}
 </ul>
 {{else}}
-<p class="muted">No replies yet.{{if not $.Households}} Start by adding households or importing the guest list on <a href="/guests">Guests</a>.{{end}}</p>
+<p class="muted">No replies yet.{{if not $.Parties}} Start by adding parties or importing the guest list on <a href="/guests">Guests</a>.{{end}}</p>
 {{end}}
 {{end}}

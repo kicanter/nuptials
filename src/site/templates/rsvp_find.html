@@ -1,0 +1,23 @@
+{{define "title"}}RSVP · {{.W.Names}}{{end}}
+
+{{define "content"}}
+<section class="section page page-center rsvp">
+	<p class="eyebrow">RSVP</p>
+	<h1>{{.RSVP.Find.Name}}</h1>
+	<p class="lede">To make sure it's you, enter the code printed on your invitation.</p>
+
+	{{with .RSVP.Error}}<p class="rsvp-error" role="alert">{{.}}</p>{{end}}
+
+	<form class="rsvp-code-form" method="post" action="/rsvp/find">
+		<input type="hidden" name="id" value="{{.RSVP.Find.ID}}">
+		<label for="code" class="visually-hidden">Code</label>
+		<div class="row">
+			<input id="code" name="code" placeholder="K7M2QX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required autofocus>
+			<button class="button" type="submit">Continue</button>
+		</div>
+	</form>
+
+	<p class="muted rsvp-help">Lost your invitation? Write to us at <a href="mailto:{{.W.Email}}?subject=RSVP%20code">{{.W.Email}}</a> and we'll send your link.<br>
+	<a href="/rsvp">Not you? Search again</a></p>
+</section>
+{{end}}

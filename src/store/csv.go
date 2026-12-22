@@ -11,23 +11,23 @@ import (
 	"strings"
 )
 
-// The guest list sheet has one row per household, with this header (see
+// The guest list sheet has one row per party, with this header (see
 // PLAN.md for the sheet's own validation):
 //
-//	household,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
+//	party,addressed_to,adults,children,seats,emails,phones,address1,address2,city,state,zip,country,side,group,notes,code
 //
 // adults and children are names separated by semicolons. seats is blank for
-// an open household. emails, phones and group take several, separated by
-// semicolons or commas. code is blank for a new household; the site makes
-// one, and the households export carries it back to the sheet. Rows whose
+// an open party. emails, phones and group take several, separated by
+// semicolons or commas. code is blank for a new party; the site makes
+// one, and the parties export carries it back to the sheet. Rows whose
 // first cell starts with # are examples and are skipped.
-var SheetHeader = []string{"household", "addressed_to", "adults", "children", "seats", "emails", "phones",
+var SheetHeader = []string{"party", "addressed_to", "adults", "children", "seats", "emails", "phones",
 	"address1", "address2", "city", "state", "zip", "country", "side", "group", "notes", "code"}
 
-// A Row is one household as the sheet has it.
+// A Row is one party as the sheet has it.
 type Row struct {
 	Line     int
-	H        Household
+	H        Party
 	Warnings []string
 }
 
@@ -37,12 +37,12 @@ type ImportPlan struct {
 	New       []NewRow
 	Changed   []Change
 	Unchanged int
-	Missing   []Household // on the list but not in the sheet
+	Missing   []Party // on the list but not in the sheet
 }
 
 type NewRow struct {
 	Row
-	LooksLike []string // existing (or earlier new) households it may duplicate
+	LooksLike []string // existing (or earlier new) parties it may duplicate
 }
 
 type Change struct {
@@ -51,13 +51,13 @@ type Change struct {
 	Add     []string // guests added
 	Remove  []string // guests removed (none had replied)
 	Kept    []string // guests not in the sheet but kept, because they've replied
-	Current Household
+	Current Party
 }
 
 // ImportChoices are the preview's ticks.
 type ImportChoices struct {
 	AddDuplicates map[int]bool    // new rows flagged as possible duplicates, by line, to add anyway
-	Remove        map[string]bool // missing households to remove, by code
+	Remove        map[string]bool // missing parties to remove, by code
 	RemoveReplied bool            // and yes, even those that have replied
 }
 
@@ -79,17 +79,17 @@ func plan(ctx context.Context, q querier, r io.Reader) (ImportPlan, error) {
 		return p, err
 	}
 	p.Errors = errs
-	current, err := households(ctx, q, "")
+	current, err := parties(ctx, q, "")
 	if err != nil {
 		return p, err
 	}
-	byCode := map[string]Household{}
+	byCode := map[string]Party{}
 	for _, h := range current {
 		byCode[h.Code] = h
 	}
 
 	seen := map[string]int{} // code -> line
-	var added []Household    // new rows so far, to catch duplicates within the sheet
+	var added []Party        // new rows so far, to catch duplicates within the sheet
 	for _, row := range rows {
 		if row.H.Code == "" {
 			nr := NewRow{Row: row}
@@ -109,7 +109,7 @@ func plan(ctx context.Context, q querier, r io.Reader) (ImportPlan, error) {
 		seen[row.H.Code] = row.Line
 		cur, ok := byCode[row.H.Code]
 		if !ok {
-			p.Errors = append(p.Errors, fmt.Sprintf("line %d: no household has code %s (deleted on the site? clear the code to add it again)", row.Line, row.H.Code))
+			p.Errors = append(p.Errors, fmt.Sprintf("line %d: no party has code %s (deleted on the site? clear the code to add it again)", row.Line, row.H.Code))
 			continue
 		}
 		c := diff(cur, row)
@@ -148,7 +148,7 @@ func (s *Store) ApplyImport(ctx context.Context, r io.Reader, choose ImportChoic
 			continue
 		}
 		if m.Replied() && !choose.RemoveReplied {
-			return res, fmt.Errorf("%s has replied; confirm removing households that have replied", m.Name)
+			return res, fmt.Errorf("%s has replied; confirm removing parties that have replied", m.Name)
 		}
 		if err := del(ctx, tx, m.ID); err != nil {
 			return res, err
@@ -192,7 +192,12 @@ func ReadSheet(r io.Reader) ([]Row, []string, error) {
 	for i, h := range records[0] {
 		col[strings.ToLower(strings.TrimSpace(strings.TrimPrefix(h, "\ufeff")))] = i
 	}
-	for _, need := range []string{"household", "adults", "country"} {
+	if i, ok := col["household"]; ok { // the column's earlier name
+		if _, ok := col["party"]; !ok {
+			col["party"] = i
+		}
+	}
+	for _, need := range []string{"party", "adults", "country"} {
 		if _, ok := col[need]; !ok {
 			return nil, nil, fmt.Errorf("the header row needs a %q column; it should be: %s", need, strings.Join(SheetHeader, ","))
 		}
@@ -214,8 +219,8 @@ func ReadSheet(r io.Reader) ([]Row, []string, error) {
 		if strings.TrimSpace(strings.Join(rec, "")) == "" {
 			continue // blank line
 		}
-		h := Household{
-			Code: strings.ToUpper(field("code")), Name: field("household"), AddressedTo: field("addressed_to"),
+		h := Party{
+			Code: strings.ToUpper(field("code")), Name: field("party"), AddressedTo: field("addressed_to"),
 			Emails: SplitList(field("emails")), Phones: SplitList(field("phones")),
 			Address1: field("address1"), Address2: field("address2"), City: field("city"),
 			State: field("state"), Zip: field("zip"), Country: field("country"),
@@ -252,8 +257,8 @@ func splitNames(s string) []string {
 	return tidy(strings.FieldsFunc(s, func(r rune) bool { return r == ';' || r == '\n' }))
 }
 
-// looksLike says why two households might be the same one, or "".
-func looksLike(a, b Household) string {
+// looksLike says why two parties might be the same one, or "".
+func looksLike(a, b Party) string {
 	eq := func(x, y string) bool { return x != "" && strings.EqualFold(x, y) }
 	switch {
 	case eq(a.Name, b.Name):
@@ -266,8 +271,8 @@ func looksLike(a, b Household) string {
 	return ""
 }
 
-// diff compares a household with its row in the sheet.
-func diff(cur Household, row Row) Change {
+// diff compares a party with its row in the sheet.
+func diff(cur Party, row Row) Change {
 	c := Change{Row: row, Current: cur}
 	in := row.H
 	same := func(label string, a, b string) {
@@ -311,9 +316,9 @@ func diff(cur Household, row Row) Change {
 	return c
 }
 
-// merge applies the sheet's details to a household, keeping its replies,
+// merge applies the sheet's details to a party, keeping its replies,
 // tracking dates and the guests who've replied.
-func merge(cur, in Household) Household {
+func merge(cur, in Party) Party {
 	out := cur
 	out.Name, out.AddressedTo, out.Seats = in.Name, in.AddressedTo, in.Seats
 	out.Emails, out.Phones = in.Emails, in.Phones
@@ -365,11 +370,11 @@ func cmp(s, fallback string) string {
 	return s
 }
 
-// ExportSheet writes the households in the sheet's columns, codes filled in,
+// ExportSheet writes the parties in the sheet's columns, codes filled in,
 // to paste back into the sheet (or keep as a backup), plus each one's RSVP
 // link from link, for mail merge or a print shop's QR tool. Importing ignores
 // the extra column.
-func ExportSheet(w io.Writer, hs []Household, link func(code string) string) error {
+func ExportSheet(w io.Writer, hs []Party, link func(code string) string) error {
 	cw := csv.NewWriter(w)
 	cw.Write(append(slices.Clone(SheetHeader), "rsvp_url"))
 	for _, h := range hs {
@@ -389,11 +394,11 @@ func ExportSheet(w io.Writer, hs []Household, link func(code string) string) err
 	return cw.Error()
 }
 
-// ExportGuests writes one row per guest, with their household's details and
+// ExportGuests writes one row per guest, with their party's details and
 // reply, for the caterer, seating and so on.
-func ExportGuests(w io.Writer, hs []Household) error {
+func ExportGuests(w io.Writer, hs []Party) error {
 	cw := csv.NewWriter(w)
-	cw.Write([]string{"household", "guest", "child", "attending", "meal", "dietary", "side", "group", "code", "message", "responded"})
+	cw.Write([]string{"party", "guest", "child", "attending", "meal", "dietary", "side", "group", "code", "message", "responded"})
 	for _, h := range hs {
 		responded := ""
 		if !h.RespondedAt.IsZero() {

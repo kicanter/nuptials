@@ -60,7 +60,7 @@ func serve(h http.Handler, req *http.Request) *httptest.ResponseRecorder {
 	return rec
 }
 
-const sheet = "household,adults,seats,country\nThe Smiths,Jane Smith; John Smith,3,US\n"
+const sheet = "party,adults,seats,country\nThe Smiths,Jane Smith; John Smith,3,US\n"
 
 func TestImport(t *testing.T) {
 	h := newTestAdmin(t)
@@ -85,17 +85,17 @@ func TestImport(t *testing.T) {
 	if rec := get(h, "/export/guests.csv"); !strings.Contains(rec.Body.String(), "The Smiths,John Smith") {
 		t.Errorf("guests export: %q", rec.Body.String())
 	}
-	if rec := get(h, "/export/households.csv"); !strings.HasPrefix(rec.Body.String(), "household,addressed_to") {
-		t.Errorf("households export: %q", rec.Body.String())
+	if rec := get(h, "/export/parties.csv"); !strings.HasPrefix(rec.Body.String(), "party,addressed_to") {
+		t.Errorf("parties export: %q", rec.Body.String())
 	}
 	// A bad sheet shows its errors and offers no import button.
-	rec = serve(h, upload(t, "household,adults,country\nNo country,X,\n"))
+	rec = serve(h, upload(t, "party,adults,country\nNo country,X,\n"))
 	if !strings.Contains(rec.Body.String(), "needs a country") || strings.Contains(rec.Body.String(), "/import/apply") {
 		t.Errorf("bad sheet preview:\n%s", rec.Body.String())
 	}
 }
 
-func TestHouseholdForm(t *testing.T) {
+func TestPartyForm(t *testing.T) {
 	h := newTestAdmin(t)
 	if rec := get(h, "/guests/new"); rec.Code != 200 || !strings.Contains(rec.Body.String(), `name="g0.name"`) {
 		t.Fatalf("new form: %d", rec.Code)

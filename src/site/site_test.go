@@ -1,17 +1,33 @@
 package site
 
 import (
+	"context"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"nuptials/src/store"
 )
 
+func newSite(t *testing.T) (*Site, *store.Store) {
+	t.Helper()
+	st, err := store.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { st.Close() })
+	return New(slog.New(slog.NewTextHandler(io.Discard, nil)), st, false), st
+}
+
 func TestPages(t *testing.T) {
-	s := New(slog.New(slog.NewTextHandler(io.Discard, nil)), false)
+	s, _ := newSite(t)
 	if err := s.Check(); err != nil {
 		t.Fatal(err)
 	}
@@ -24,10 +40,10 @@ func TestPages(t *testing.T) {
 		{"/", "Larissa", 200},
 		{"/rsvp", "Will you join us?", 200},
 		{"/nope", "Lost on the way", 404},
-		{"/rsvp/k7m2qx", "Will you join us?", 200}, // a household's link, any case
-		{"/rsvp/thank-you", "Lost on the way", 404}, // not a code; /rsvp/thanks is dev-only
+		{"/rsvp/k7m2qx", "an invitation with the code K7M2QX", 404}, // looks like a code, isn't one
+		{"/rsvp/thank-you", "Lost on the way", 404},                               // not a code; /rsvp/thanks is dev-only
 		{"/rsvp/ABC", "Lost on the way", 404},
-		{"/admin", "Lost on the way", 404},       // the admin has its own listener, never this one
+		{"/admin", "Lost on the way", 404}, // the admin has its own listener, never this one
 		{"/static/css/site.css", "light-dark", 200},
 		{"/healthz", "ok", 200},
 		{"/", "days to go", 200},
@@ -72,8 +88,95 @@ func TestCountdown(t *testing.T) {
 
 func TestNoindex(t *testing.T) {
 	rec := httptest.NewRecorder()
-	New(slog.New(slog.NewTextHandler(io.Discard, nil)), false).Handler(nil).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	s, _ := newSite(t)
+	s.Handler(nil).ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
 	if rec.Header().Get("X-Robots-Tag") != "noindex" {
 		t.Errorf("X-Robots-Tag = %q, want noindex", rec.Header().Get("X-Robots-Tag"))
 	}
 }
+
+func TestRSVP(t *testing.T) {
+	s, st := newSite(t)
+	h := s.Handler(nil)
+	ctx := context.Background()
+	two := 2
+	p := store.Party{Name: "Doe family", Country: "US", Seats: &two, Guests: []store.Guest{{Name: "Alex Doe"}}}
+	p.Clean()
+	if err := st.Add(ctx, &p); err != nil {
+		t.Fatal(err)
+	}
+	p, _ = st.ByCode(ctx, p.Code)
+	do := func(method, path string, form url.Values) *httptest.ResponseRecorder {
+		var body io.Reader
+		if form != nil {
+			body = strings.NewReader(form.Encode())
+		}
+		req := httptest.NewRequest(method, path, body)
+		if form != nil {
+			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// Search by a guest's name finds the party, and never shows its code.
+	rec := do("GET", "/rsvp/search?q=alex", nil)
+	if !strings.Contains(rec.Body.String(), `"name":"Doe family"`) || strings.Contains(rec.Body.String(), p.Code) {
+		t.Fatalf("search: %s", rec.Body.String())
+	}
+	if rec := do("GET", "/rsvp/search?q=al", nil); rec.Body.String() != "[]" {
+		t.Errorf("short search: %s", rec.Body.String())
+	}
+	if rec := do("GET", "/rsvp?q=doe", nil); !strings.Contains(rec.Body.String(), "/rsvp/find?id=") {
+		t.Errorf("search without JS: %s", rec.Body.String())
+	}
+
+	// Picking it asks for the code; a wrong one is refused.
+	find := "/rsvp/find"
+	if rec := do("POST", find, url.Values{"id": {itoa(p.ID)}, "code": {"ABCDEF"}}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("wrong code: %d", rec.Code)
+	}
+	if rec := do("POST", find, url.Values{"id": {itoa(p.ID)}, "code": {strings.ToLower(p.Code[:3]) + "-" + p.Code[3:]}}); rec.Header().Get("Location") != "/rsvp/"+p.Code {
+		t.Errorf("right code: %d %q", rec.Code, rec.Header().Get("Location"))
+	}
+	if rec := do("GET", "/rsvp/go?code="+strings.ToLower(p.Code), nil); rec.Header().Get("Location") != "/rsvp/"+p.Code {
+		t.Errorf("typed code: %q", rec.Header().Get("Location"))
+	}
+
+	// The form, a reply missing an answer, then a full one with a plus-one.
+	form := "/rsvp/" + strings.ToLower(p.Code)
+	if rec := do("GET", form, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Alex Doe") || !strings.Contains(rec.Body.String(), "bring 1 guest") {
+		t.Fatalf("form: %d", rec.Code)
+	}
+	g := "g" + itoa(p.Guests[0].ID) + "."
+	if rec := do("POST", form, url.Values{"extra_rows": {"1"}}); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "whether Alex Doe can come") {
+		t.Errorf("incomplete reply: %d", rec.Code)
+	}
+	rec = do("POST", form, url.Values{g + "attending": {"yes"}, g + "dietary": {"no nuts"}, "extra_rows": {"1"}, "x0.name": {"Pat Doe"}, "emails": {"alex@example.com"}})
+	if rec.Header().Get("Location") != "/rsvp/"+p.Code+"/thanks" {
+		t.Fatalf("reply: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := do("GET", "/rsvp/"+p.Code+"/thanks", nil); !strings.Contains(rec.Body.String(), "2 guests coming") || !strings.Contains(rec.Body.String(), "petals.js") {
+		t.Errorf("thanks: %s", rec.Body.String())
+	}
+	got, _ := st.ByCode(ctx, p.Code)
+	if len(got.Guests) != 2 || got.Guests[0].Dietary != "no nuts" || !got.Guests[1].PlusOne {
+		t.Errorf("saved: %+v", got.Guests)
+	}
+	// Coming back shows the reply, plus-one included.
+	if body := do("GET", form, nil).Body.String(); !strings.Contains(body, `value="Pat Doe"`) || !strings.Contains(body, `value="yes" checked`) {
+		t.Error("the form doesn't show the saved reply")
+	}
+
+	// Guessing codes runs into the limit.
+	var last int
+	for range 25 {
+		last = do("GET", "/rsvp/ZZZZZZ", nil).Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Errorf("guessing codes: got %d after 25 tries", last)
+	}
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }

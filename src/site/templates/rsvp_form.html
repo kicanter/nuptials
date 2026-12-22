@@ -1,0 +1,68 @@
+{{define "title"}}RSVP · {{.W.Names}}{{end}}
+
+{{define "content"}}
+{{$d := .RSVP}}
+<section class="section page rsvp">
+	<p class="eyebrow">RSVP</p>
+	<h1>{{$d.H.Name}}</h1>
+	{{if $d.Closed}}
+	<p class="lede">Replies closed on {{date .W.RSVPBy}}. To change yours, write to us at <a href="mailto:{{.W.Email}}">{{.W.Email}}</a>.</p>
+	{{else}}
+	<p class="lede">{{with date .W.RSVPBy}}Kindly reply by {{.}}. {{end}}You can come back to this page to change your reply{{if .W.RSVPBy.IsZero}} any time{{else}} until then{{end}}.</p>
+	{{end}}
+
+	{{with $d.Problems}}<div class="rsvp-error" role="alert"><p>Almost there:</p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+
+	<form class="rsvp-form" method="post" action="/rsvp/{{$d.H.Code}}">
+	<fieldset {{if $d.Closed}}disabled{{end}}>
+		{{range $d.Named}}
+		<fieldset class="guest">
+			<legend>{{.Name}}</legend>
+			<div class="choices">
+				<label><input type="radio" name="g{{.ID}}.attending" value="yes"{{if eq .Answer "yes"}} checked{{end}} required><span>Joyfully accepts</span></label>
+				<label><input type="radio" name="g{{.ID}}.attending" value="no"{{if eq .Answer "no"}} checked{{end}}><span>Regretfully declines</span></label>
+			</div>
+			<div class="if-attending">
+				{{template "meal" (dict "Name" (printf "g%d.meal" .ID) "Value" .Meal "Meals" $d.Meals)}}
+				<label class="field">Dietary needs or allergies<input name="g{{.ID}}.dietary" value="{{.Dietary}}" autocomplete="off" placeholder="None"></label>
+			</div>
+		</fieldset>
+		{{end}}
+
+		{{with $d.Extra}}
+		<fieldset class="guest extra">
+			<legend>{{if $d.H.Seats}}You're welcome to bring {{len .}} {{if eq (len .) 1}}guest{{else}}guests{{end}}{{else}}Who else is coming?{{end}}</legend>
+			<input type="hidden" name="extra_rows" value="{{len .}}">
+			{{range $i, $g := .}}
+			<div class="extra-row" data-filled="{{if $g.Name}}1{{end}}"{{if ge $i $d.Visible}} data-later{{end}}>
+				{{if $g.ID}}<input type="hidden" name="x{{$i}}.id" value="{{$g.ID}}">{{end}}
+				<label class="field">Name<input name="x{{$i}}.name" value="{{$g.Name}}" autocomplete="off" autocapitalize="words"{{if $g.ID}} placeholder="Leave blank to remove"{{end}}></label>
+				{{template "meal" (dict "Name" (printf "x%d.meal" $i) "Value" $g.Meal "Meals" $d.Meals)}}
+				<label class="field">Dietary needs or allergies<input name="x{{$i}}.dietary" value="{{$g.Dietary}}" autocomplete="off" placeholder="None"></label>
+			</div>
+			{{end}}
+			<button type="button" class="add-guest" hidden>Add another guest</button>
+		</fieldset>
+		{{end}}
+
+		<fieldset class="guest">
+			<legend>Staying in touch</legend>
+			<label class="field">Email, for updates and your confirmation<input type="email" name="emails" value="{{$d.Emails}}" autocomplete="email" multiple placeholder="you@example.com"></label>
+			<label class="field">A note for us <span class="muted">(optional)</span><textarea name="message" rows="3" maxlength="2000">{{$d.Message}}</textarea></label>
+		</fieldset>
+
+		{{if not $d.Closed}}<p class="rsvp-submit"><button class="button" type="submit">Send reply</button></p>{{end}}
+	</fieldset>
+	</form>
+</section>
+<script src="/static/js/rsvp.js" defer></script>
+{{end}}
+
+{{define "meal"}}{{if .Meals}}
+<label class="field">Meal
+	<select name="{{.Name}}">
+		<option value="">Choose…</option>
+		{{range .Meals}}<option{{if eq . $.Value}} selected{{end}}>{{.}}</option>{{end}}
+	</select>
+</label>
+{{end}}{{end}}

@@ -59,24 +59,24 @@ td.num { text-align: right; font-variant-numeric: lining-nums tabular-nums; }
 .recent { list-style: none; margin: 0; padding: 0; }
 .recent li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
 
-/* Household list: the name opens the form. */
+/* Party list: the name opens the form. */
 .row-link { font-weight: 600; text-decoration: none; }
 .row-link:hover, .row-link:focus-visible { color: var(--muted); }
 code { font-size: .85em; letter-spacing: .08em; }
 
 /* Forms: labeled fields in a grid that folds to one column on phones. */
-.household fieldset, .danger { margin: 0 0 1.75rem; padding: 1.25rem 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: .6rem; }
-.household legend { padding: 0 .4rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
+.party fieldset, .danger { margin: 0 0 1.75rem; padding: 1.25rem 1.25rem 1.4rem; border: 1px solid var(--line); border-radius: .6rem; }
+.party legend { padding: 0 .4rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem 1.25rem; align-items: end; } /* inputs line up when a hint makes one label taller */
 .fields .wide { grid-column: 1 / -1; }
-.household label:not(.check) { display: flex; flex-direction: column; gap: .3rem; }
-.household label .detail { font-size: .8rem; }
-.household input:not([type=checkbox]), .household select, .household textarea {
+.party label:not(.check) { display: flex; flex-direction: column; gap: .3rem; }
+.party label .detail { font-size: .8rem; }
+.party input:not([type=checkbox]), .party select, .party textarea {
     width: 100%; box-sizing: border-box; padding: .5rem .65rem; font: inherit; font-size: 1rem;
     color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: .4rem;
 }
-.household textarea { resize: vertical; }
-.household input:focus-visible, .household select:focus-visible, .household textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.party textarea { resize: vertical; }
+.party input:focus-visible, .party select:focus-visible, .party textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
 .check { display: inline-flex; gap: .5rem; align-items: center; cursor: pointer; }
 .check input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--accent); }
 .guest-rows td { padding: .35rem .4rem; border: 0; vertical-align: middle; }
@@ -102,7 +102,7 @@ code { font-size: .85em; letter-spacing: .08em; }
 .flag { margin-top: .4rem; padding: .35rem .7rem; border-radius: .4rem; background: var(--tint); }
 .admin-nav a.sign-out { color: var(--muted); }
 
-/* A household's code, link and QR. The QR keeps its white ground in dark
+/* A party's code, link and QR. The QR keeps its white ground in dark
    mode, as it would on paper, so it scans from the screen too. */
 .rsvp-code { display: flex; gap: 1.25rem; align-items: center; margin: 0 0 1.75rem; }
 .rsvp-code img { flex: none; border-radius: .3rem; }

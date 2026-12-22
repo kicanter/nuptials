@@ -16,10 +16,10 @@ import (
 	_ "modernc.org/sqlite" // pure Go, so the binary still builds with CGO off
 )
 
-// Household is one invitation: one envelope, the people invited together, who
+// Party is one invitation: one envelope, the people invited together, who
 // reply together. Its code is its key; the name is only a label, and two
-// households can share one.
-type Household struct {
+// parties can share one.
+type Party struct {
 	ID          int64
 	Code        string // six characters from CodeAlphabet, assigned once, never changed
 	Name        string // a label for you, e.g. "Smith family (Jane & John)"
@@ -40,7 +40,7 @@ type Household struct {
 	InvitationSent   string
 	AddressConfirmed bool
 
-	Message     string // left by the household when they reply
+	Message     string // left by the party when they reply
 	RespondedAt time.Time
 	UpdatedAt   time.Time
 	Guests      []Guest
@@ -48,25 +48,26 @@ type Household struct {
 
 // Guest is one person on an invitation.
 type Guest struct {
-	ID          int64
-	HouseholdID int64
-	Name        string
-	Child       bool
-	Attending   *bool // nil until they reply
-	Meal        string
-	Dietary     string
+	ID        int64
+	PartyID   int64
+	Name      string
+	Child     bool
+	Attending *bool // nil until they reply
+	Meal      string
+	Dietary   string
+	PlusOne   bool // named by the party at RSVP, not by you; they can remove them
 }
 
-// OpenSeats is the seats beyond the named guests, or -1 for an open household.
-func (h Household) OpenSeats() int {
+// OpenSeats is the seats beyond the named guests, or -1 for an open party.
+func (h Party) OpenSeats() int {
 	if h.Seats == nil {
 		return -1
 	}
 	return *h.Seats - len(h.Guests)
 }
 
-// Replied says whether anyone in the household has answered.
-func (h Household) Replied() bool {
+// Replied says whether anyone in the party has answered.
+func (h Party) Replied() bool {
 	for _, g := range h.Guests {
 		if g.Attending != nil {
 			return true
@@ -75,7 +76,7 @@ func (h Household) Replied() bool {
 	return false
 }
 
-// MaxOpenSeats caps an open household at RSVP, so a typo can't claim fifty seats.
+// MaxOpenSeats caps an open party at RSVP, so a typo can't claim fifty seats.
 const MaxOpenSeats = 15
 
 // CodeAlphabet leaves out 0/O, 1/I/L, so a code read off a card can't be mistyped.
@@ -84,10 +85,10 @@ const CodeAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 type Store struct{ db *sql.DB }
 
 // Bump the version and add a step to migrate when the schema changes.
-const schemaVersion = 1
+const schemaVersion = 3
 
 const schema = `
-CREATE TABLE household (
+CREATE TABLE party (
 	id                 INTEGER PRIMARY KEY,
 	code               TEXT NOT NULL UNIQUE,
 	name               TEXT NOT NULL,
@@ -114,17 +115,18 @@ CREATE TABLE household (
 );
 CREATE TABLE guest (
 	id           INTEGER PRIMARY KEY,
-	household_id INTEGER NOT NULL REFERENCES household(id) ON DELETE CASCADE,
+	party_id INTEGER NOT NULL REFERENCES party(id) ON DELETE CASCADE,
 	name         TEXT NOT NULL,
 	child        INTEGER NOT NULL DEFAULT 0,
 	attending    INTEGER, -- NULL until they reply, then 0 or 1
 	meal         TEXT NOT NULL DEFAULT '',
-	dietary      TEXT NOT NULL DEFAULT ''
+	dietary      TEXT NOT NULL DEFAULT '',
+	plus_one     INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX guest_household ON guest(household_id);
+CREATE INDEX guest_party ON guest(party_id);
 CREATE TABLE email_log (
 	id           INTEGER PRIMARY KEY,
-	household_id INTEGER NOT NULL REFERENCES household(id) ON DELETE CASCADE,
+	party_id INTEGER NOT NULL REFERENCES party(id) ON DELETE CASCADE,
 	kind         TEXT NOT NULL, -- confirmation, reminder, update
 	sent_at      TEXT NOT NULL,
 	message_id   TEXT NOT NULL DEFAULT ''
@@ -138,7 +140,7 @@ func Open(path string) (*Store, error) {
 		return nil, err
 	}
 	// WAL lets the site read while the admin writes; foreign keys make
-	// deleting a household take its guests with it.
+	// deleting a party take its guests with it.
 	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
@@ -167,6 +169,25 @@ func migrate(db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
+	// 1 → 2 added plus_one; 2 → 3 renamed household back to party.
+	if version == 1 || version == 2 {
+		steps := []string{
+			`ALTER TABLE household RENAME TO party`,
+			`ALTER TABLE guest RENAME COLUMN household_id TO party_id`,
+			`ALTER TABLE email_log RENAME COLUMN household_id TO party_id`,
+			`DROP INDEX guest_household`,
+			`CREATE INDEX guest_party ON guest(party_id)`,
+		}
+		if version == 1 {
+			steps = append([]string{`ALTER TABLE guest ADD COLUMN plus_one INTEGER NOT NULL DEFAULT 0`}, steps...)
+		}
+		for _, q := range steps {
+			if _, err := tx.Exec(q); err != nil {
+				return fmt.Errorf("%s: %w", q, err)
+			}
+		}
+		return setVersion(tx)
+	}
 
 	var old bool
 	if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'party')`).Scan(&old); err != nil {
@@ -209,17 +230,17 @@ func migrate(db *sql.DB) error {
 				code = newCode()
 			}
 			used[code] = true
-			// Keep the ids, so guests and the email log still point at the right household.
-			if _, err := tx.Exec(`INSERT INTO household (id, code, name, seats, emails, message, responded_at, updated_at)
+			// Keep the ids, so guests and the email log still point at the right party.
+			if _, err := tx.Exec(`INSERT INTO party (id, code, name, seats, emails, message, responded_at, updated_at)
 				SELECT id, ?, name, CASE WHEN max_guests > 15 THEN NULL ELSE max_guests END, email, note, responded_at, updated_at
 				FROM old_party WHERE id = ?`, code, id); err != nil {
 				return err
 			}
 		}
 		for _, q := range []string{
-			`INSERT INTO guest (id, household_id, name, child, attending, meal, dietary)
+			`INSERT INTO guest (id, party_id, name, child, attending, meal, dietary)
 				SELECT id, party_id, name, child, attending, meal, dietary FROM old_guest`,
-			`INSERT INTO email_log (id, household_id, kind, sent_at, message_id)
+			`INSERT INTO email_log (id, party_id, kind, sent_at, message_id)
 				SELECT id, party_id, kind, sent_at, message_id FROM old_email_log`,
 			`DROP TABLE old_email_log`,
 			`DROP TABLE old_guest`,
@@ -230,6 +251,10 @@ func migrate(db *sql.DB) error {
 			}
 		}
 	}
+	return setVersion(tx)
+}
+
+func setVersion(tx *sql.Tx) error {
 	if _, err := tx.Exec(fmt.Sprintf(`PRAGMA user_version = %d`, schemaVersion)); err != nil {
 		return err
 	}
@@ -238,10 +263,10 @@ func migrate(db *sql.DB) error {
 
 func (s *Store) Close() error { return s.db.Close() }
 
-// ErrNotFound means no household has that id.
-var ErrNotFound = errors.New("household not found")
+// ErrNotFound means no party has that id.
+var ErrNotFound = errors.New("party not found")
 
-const householdColumns = `id, code, name, addressed_to, seats, emails, phones, address1, address2, city, state, zip, country,
+const partyColumns = `id, code, name, addressed_to, seats, emails, phones, address1, address2, city, state, zip, country,
 	side, groups, notes, save_the_date_sent, invitation_sent, address_confirmed, message, responded_at, updated_at`
 
 type querier interface {
@@ -250,33 +275,45 @@ type querier interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// Households returns every household with its guests, in name order.
-func (s *Store) Households(ctx context.Context) ([]Household, error) {
-	return households(ctx, s.db, "")
+// Parties returns every party with its guests, in name order.
+func (s *Store) Parties(ctx context.Context) ([]Party, error) {
+	return parties(ctx, s.db, "")
 }
 
-// Household returns one household with its guests.
-func (s *Store) Household(ctx context.Context, id int64) (Household, error) {
-	hs, err := households(ctx, s.db, "WHERE id = ?", id)
+// ByCode returns the party with that code, in any case.
+func (s *Store) ByCode(ctx context.Context, code string) (Party, error) {
+	hs, err := parties(ctx, s.db, "WHERE code = ?", strings.ToUpper(strings.TrimSpace(code)))
 	if err != nil {
-		return Household{}, err
+		return Party{}, err
 	}
 	if len(hs) == 0 {
-		return Household{}, ErrNotFound
+		return Party{}, ErrNotFound
 	}
 	return hs[0], nil
 }
 
-func households(ctx context.Context, q querier, where string, args ...any) ([]Household, error) {
-	rows, err := q.QueryContext(ctx, `SELECT `+householdColumns+` FROM household `+where+` ORDER BY name COLLATE NOCASE, id`, args...)
+// Party returns one party with its guests.
+func (s *Store) Party(ctx context.Context, id int64) (Party, error) {
+	hs, err := parties(ctx, s.db, "WHERE id = ?", id)
+	if err != nil {
+		return Party{}, err
+	}
+	if len(hs) == 0 {
+		return Party{}, ErrNotFound
+	}
+	return hs[0], nil
+}
+
+func parties(ctx context.Context, q querier, where string, args ...any) ([]Party, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+partyColumns+` FROM party `+where+` ORDER BY name COLLATE NOCASE, id`, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var hs []Household
+	var hs []Party
 	index := map[int64]int{}
 	for rows.Next() {
-		var h Household
+		var h Party
 		var seats sql.NullInt64
 		var emails, phones, groups string
 		var std, inv, responded, updated sql.NullString
@@ -300,7 +337,7 @@ func households(ctx context.Context, q querier, where string, args ...any) ([]Ho
 	}
 	rows.Close()
 
-	grows, err := q.QueryContext(ctx, `SELECT id, household_id, name, child, attending, meal, dietary FROM guest ORDER BY household_id, id`)
+	grows, err := q.QueryContext(ctx, `SELECT id, party_id, name, child, attending, meal, dietary, plus_one FROM guest ORDER BY party_id, id`)
 	if err != nil {
 		return nil, err
 	}
@@ -308,21 +345,21 @@ func households(ctx context.Context, q querier, where string, args ...any) ([]Ho
 	for grows.Next() {
 		var g Guest
 		var attending sql.NullBool
-		if err := grows.Scan(&g.ID, &g.HouseholdID, &g.Name, &g.Child, &attending, &g.Meal, &g.Dietary); err != nil {
+		if err := grows.Scan(&g.ID, &g.PartyID, &g.Name, &g.Child, &attending, &g.Meal, &g.Dietary, &g.PlusOne); err != nil {
 			return nil, err
 		}
 		if attending.Valid {
 			g.Attending = &attending.Bool
 		}
-		if i, ok := index[g.HouseholdID]; ok {
+		if i, ok := index[g.PartyID]; ok {
 			hs[i].Guests = append(hs[i].Guests, g)
 		}
 	}
 	return hs, grows.Err()
 }
 
-// Add adds a household and its guests, giving it a code. It fills in h.ID and h.Code.
-func (s *Store) Add(ctx context.Context, h *Household) error {
+// Add adds a party and its guests, giving it a code. It fills in h.ID and h.Code.
+func (s *Store) Add(ctx context.Context, h *Party) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -334,11 +371,11 @@ func (s *Store) Add(ctx context.Context, h *Household) error {
 	return tx.Commit()
 }
 
-func add(ctx context.Context, q querier, h *Household) error {
+func add(ctx context.Context, q querier, h *Party) error {
 	for range 10 {
 		h.Code = newCode()
 		var taken bool
-		if err := q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM household WHERE code = ?)`, h.Code).Scan(&taken); err != nil {
+		if err := q.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM party WHERE code = ?)`, h.Code).Scan(&taken); err != nil {
 			return err
 		}
 		if !taken {
@@ -346,7 +383,7 @@ func add(ctx context.Context, q querier, h *Household) error {
 		}
 	}
 	now := stamp(time.Now())
-	res, err := q.ExecContext(ctx, `INSERT INTO household (code, name, created_at, updated_at) VALUES (?, ?, ?, ?)`, h.Code, h.Name, now, now)
+	res, err := q.ExecContext(ctx, `INSERT INTO party (code, name, created_at, updated_at) VALUES (?, ?, ?, ?)`, h.Code, h.Name, now, now)
 	if err != nil {
 		return err
 	}
@@ -354,9 +391,9 @@ func add(ctx context.Context, q querier, h *Household) error {
 	return save(ctx, q, *h)
 }
 
-// Save writes a household's details, guests and replies. Guests with an ID are
+// Save writes a party's details, guests and replies. Guests with an ID are
 // updated, guests without one are added, and guests no longer listed are removed.
-func (s *Store) Save(ctx context.Context, h Household) error {
+func (s *Store) Save(ctx context.Context, h Party) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -368,7 +405,7 @@ func (s *Store) Save(ctx context.Context, h Household) error {
 	return tx.Commit()
 }
 
-func save(ctx context.Context, q querier, h Household) error {
+func save(ctx context.Context, q querier, h Party) error {
 	var seats any
 	if h.Seats != nil {
 		seats = *h.Seats
@@ -382,7 +419,7 @@ func save(ctx context.Context, q querier, h Household) error {
 		}
 		responded = stamp(t)
 	}
-	res, err := q.ExecContext(ctx, `UPDATE household SET name = ?, addressed_to = ?, seats = ?, emails = ?, phones = ?,
+	res, err := q.ExecContext(ctx, `UPDATE party SET name = ?, addressed_to = ?, seats = ?, emails = ?, phones = ?,
 		address1 = ?, address2 = ?, city = ?, state = ?, zip = ?, country = ?, side = ?, groups = ?, notes = ?,
 		save_the_date_sent = ?, invitation_sent = ?, address_confirmed = ?, message = ?, responded_at = ?, updated_at = ?
 		WHERE id = ?`,
@@ -404,29 +441,29 @@ func save(ctx context.Context, q querier, h Household) error {
 			attending = *g.Attending
 		}
 		if g.ID == 0 {
-			res, err := q.ExecContext(ctx, `INSERT INTO guest (household_id, name, child, attending, meal, dietary) VALUES (?, ?, ?, ?, ?, ?)`,
-				h.ID, g.Name, g.Child, attending, g.Meal, g.Dietary)
+			res, err := q.ExecContext(ctx, `INSERT INTO guest (party_id, name, child, attending, meal, dietary, plus_one) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+				h.ID, g.Name, g.Child, attending, g.Meal, g.Dietary, g.PlusOne)
 			if err != nil {
 				return err
 			}
 			g.ID, _ = res.LastInsertId()
-		} else if _, err := q.ExecContext(ctx, `UPDATE guest SET name = ?, child = ?, attending = ?, meal = ?, dietary = ? WHERE id = ? AND household_id = ?`,
+		} else if _, err := q.ExecContext(ctx, `UPDATE guest SET name = ?, child = ?, attending = ?, meal = ?, dietary = ? WHERE id = ? AND party_id = ?`,
 			g.Name, g.Child, attending, g.Meal, g.Dietary, g.ID, h.ID); err != nil {
 			return err
 		}
 		keep = append(keep, g.ID)
 	}
-	_, err = q.ExecContext(ctx, `DELETE FROM guest WHERE household_id = ? AND id NOT IN (`+strings.Repeat("?,", len(keep)-1)+`0)`, keep...)
+	_, err = q.ExecContext(ctx, `DELETE FROM guest WHERE party_id = ? AND id NOT IN (`+strings.Repeat("?,", len(keep)-1)+`0)`, keep...)
 	return err
 }
 
-// Delete removes a household, its guests and their replies.
+// Delete removes a party, its guests and their replies.
 func (s *Store) Delete(ctx context.Context, id int64) error {
 	return del(ctx, s.db, id)
 }
 
 func del(ctx context.Context, q querier, id int64) error {
-	res, err := q.ExecContext(ctx, `DELETE FROM household WHERE id = ?`, id)
+	res, err := q.ExecContext(ctx, `DELETE FROM party WHERE id = ?`, id)
 	if err != nil {
 		return err
 	}

@@ -24,10 +24,10 @@ var countries = map[string]string{
 	"de": "Germany", "germany": "Germany", "deutschland": "Germany",
 }
 
-// Clean tidies a household (trims, normalizes the country, drops blank
+// Clean tidies a party (trims, normalizes the country, drops blank
 // guests and duplicate list entries) and checks it. Problems must be fixed
 // before it's saved; warnings are worth a look but don't stop anything.
-func (h *Household) Clean() (problems, warnings []string) {
+func (h *Party) Clean() (problems, warnings []string) {
 	for _, f := range []*string{&h.Name, &h.AddressedTo, &h.Address1, &h.Address2, &h.City, &h.State, &h.Zip, &h.Country, &h.Side, &h.Notes, &h.SaveTheDateSent, &h.InvitationSent} {
 		*f = strings.TrimSpace(*f)
 	}
