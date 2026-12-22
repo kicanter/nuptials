@@ -38,7 +38,6 @@
 <section class="stats" aria-label="Totals">
 	<div class="stat"><b>{{.Attending}}</b><span>attending</span></div>
 	<div class="stat"><b>{{.Declined}}</b><span>declined</span></div>
-	<div class="stat"><b>{{.Awaiting}}</b><span>awaiting reply</span></div>
 	<div class="stat"><b>{{.Responded}}/{{.Parties}}</b><span>parties answered ({{pct .Responded .Parties}}%)</span></div>
 	<div class="stat"><b>{{.Seats}}</b><span>seats offered{{with .Open}}, plus {{.}} open {{plural . "party" "parties"}}{{end}}</span></div>
 	<div class="stat"><b>{{.Children}}</b><span>children attending</span></div>

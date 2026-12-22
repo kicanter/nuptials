@@ -142,6 +142,8 @@ func (s *Site) Splash(w http.ResponseWriter, r *http.Request, status int, next, 
 	s.render(w, status, "splash", "splash", d)
 }
 
+var numberWords = []string{"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"}
+
 var funcs = template.FuncMap{
 	"date": func(t time.Time) string {
 		if t.IsZero() {
@@ -150,6 +152,14 @@ var funcs = template.FuncMap{
 		return t.Format("Monday, January 2, 2006")
 	},
 	"countdown": countdown,
+	// words spells small numbers ("one guest"): the display face's old-style
+	// figures read oddly in a sentence, a 1 like a small capital I.
+	"words": func(n int) string {
+		if n >= 0 && n < len(numberWords) {
+			return numberWords[n]
+		}
+		return strconv.Itoa(n)
+	},
 	// dict passes several values to a template: dict "Name" x "Value" y.
 	"dict": func(kv ...any) map[string]any {
 		m := map[string]any{}

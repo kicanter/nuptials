@@ -1,7 +1,7 @@
 // RSVP polish; every page works without it.
 //  - Name search suggests invitations as you type (after 3 letters).
 //  - Declining hides that guest's meal and dietary questions.
-//  - Open-seat rows show one at a time, with "Add another guest".
+//  - Plus-ones are added one at a time with "Add a guest", and removable.
 (() => {
 	const q = document.getElementById("q");
 	const list = document.getElementById("suggestions");
@@ -62,7 +62,7 @@
 
 	const form = document.querySelector(".rsvp-form");
 	if (form) {
-		for (const g of form.querySelectorAll("fieldset.guest")) {
+		for (const g of form.querySelectorAll(".rsvp-guest")) {
 			const radios = g.querySelectorAll('input[type=radio]');
 			const more = g.querySelector(".if-attending");
 			if (!radios.length || !more) continue;
@@ -70,16 +70,30 @@
 			radios.forEach((r) => r.addEventListener("change", sync));
 			sync();
 		}
-		const rows = [...form.querySelectorAll(".extra-row[data-later]")];
-		const add = form.querySelector(".add-guest");
-		if (rows.length && add) {
-			rows.forEach((r) => (r.hidden = true));
-			add.hidden = false;
+		// Plus-ones: blank rows wait behind "Add a guest"; Remove clears a row
+		// (a saved plus-one with no name is removed on save) and puts it back.
+		const add = form.querySelector(".rsvp-add");
+		const rows = [...form.querySelectorAll(".extra-row")];
+		if (add && rows.length) {
+			const hidden = () => rows.filter((r) => r.hidden);
+			const sync = () => { add.hidden = hidden().length === 0; };
+			for (const row of rows) {
+				const remove = row.querySelector(".rsvp-remove");
+				remove.hidden = false;
+				remove.addEventListener("click", () => {
+					row.querySelectorAll("input:not([type=hidden]), select").forEach((i) => (i.value = ""));
+					row.hidden = true;
+					sync();
+					add.focus();
+				});
+				if (row.hasAttribute("data-blank")) row.hidden = true;
+			}
 			add.addEventListener("click", () => {
-				const next = rows.shift();
+				const next = hidden()[0];
 				if (next) { next.hidden = false; next.querySelector("input:not([type=hidden])").focus(); }
-				if (!rows.length) add.hidden = true;
+				sync();
 			});
+			sync();
 		}
 	}
 })();

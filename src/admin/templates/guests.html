@@ -1,23 +1,40 @@
 {{define "actions"}}
 <div class="actions">
 	<a class="button" href="/guests/new">Add a party</a>
-	<form method="post" action="/import" enctype="multipart/form-data">
-		<input type="file" name="csv" accept=".csv,text/csv" required aria-label="Guest list CSV">
-		<button class="button" type="submit">Import…</button>
-	</form>
 	{{if .Parties}}
-	<a class="button" href="/export/parties.csv" title="The sheet's columns, with codes, to paste back into the sheet">Export parties</a>
-	<a class="button" href="/export/guests.csv" title="One row per guest, with replies">Export guests</a>
-	<a class="button" href="/export/qr.zip" title="Every party's QR code, SVG and PNG, with a list of codes and links">QR codes</a>
+	<span class="action-group" aria-label="Downloads">
+		<a class="button quiet" href="/export/parties.csv" title="The sheet's columns, with codes, to paste back into the sheet">Export parties</a>
+		<a class="button quiet" href="/export/guests.csv" title="One row per guest, with replies">Export guests</a>
+		<a class="button quiet" href="/export/qr.zip" title="Every party's QR code, SVG and PNG, with a list of codes and links">QR codes</a>
+	</span>
 	{{end}}
 </div>
 {{end}}
 
+{{define "import"}}
+<form class="import" method="post" action="/import" enctype="multipart/form-data">
+	<div class="import-text">
+		<h2>Import from the sheet</h2>
+		<p class="detail">In Google Sheets: File → Download → CSV. You'll see a preview before anything changes.</p>
+	</div>
+	<ol class="steps">
+		<li><span class="step" aria-hidden="true">1</span><input type="file" name="csv" accept=".csv,text/csv" required aria-label="Choose the sheet (CSV)"></li>
+		<li><span class="step" aria-hidden="true">2</span><button class="button primary" type="submit">Preview import</button></li>
+	</ol>
+	<script>
+	// Step 2 waits for step 1.
+	{ const f = document.currentScript.closest("form"), file = f.querySelector("input[type=file]"), go = f.querySelector("button");
+	  const sync = () => { go.disabled = !file.files.length; }; file.addEventListener("change", sync); sync(); }
+	</script>
+</form>
+{{end}}
+
 {{define "content"}}
+{{template "import" .}}
 {{if .Parties}}
 <p class="muted">{{.Totals.Parties}} {{plural .Totals.Parties "party" "parties"}}, {{.Totals.Seats}} seats{{with .Totals.Open}} plus {{.}} open {{plural . "party" "parties"}}{{end}}.</p>
 <table class="parties">
-	<thead><tr><th>Party</th><th>Guests</th><th>Seats</th><th>Contact</th><th>Replied</th></tr></thead>
+	<thead><tr><th>Party</th><th>Guests</th><th class="num">Seats</th><th>Contact</th><th>Replied</th></tr></thead>
 	<tbody>
 	{{range .Parties}}
 	<tr>

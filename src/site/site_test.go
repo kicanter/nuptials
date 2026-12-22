@@ -146,7 +146,7 @@ func TestRSVP(t *testing.T) {
 
 	// The form, a reply missing an answer, then a full one with a plus-one.
 	form := "/rsvp/" + strings.ToLower(p.Code)
-	if rec := do("GET", form, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Alex Doe") || !strings.Contains(rec.Body.String(), "bring 1 guest") {
+	if rec := do("GET", form, nil); rec.Code != 200 || !strings.Contains(rec.Body.String(), "Alex Doe") || !strings.Contains(rec.Body.String(), "one more seat") {
 		t.Fatalf("form: %d", rec.Code)
 	}
 	g := "g" + itoa(p.Guests[0].ID) + "."
@@ -157,7 +157,7 @@ func TestRSVP(t *testing.T) {
 	if rec.Header().Get("Location") != "/rsvp/"+p.Code+"/thanks" {
 		t.Fatalf("reply: %d %s", rec.Code, rec.Body.String())
 	}
-	if rec := do("GET", "/rsvp/"+p.Code+"/thanks", nil); !strings.Contains(rec.Body.String(), "2 guests coming") || !strings.Contains(rec.Body.String(), "petals.js") {
+	if rec := do("GET", "/rsvp/"+p.Code+"/thanks", nil); !strings.Contains(rec.Body.String(), "two guests coming") || !strings.Contains(rec.Body.String(), "petals.js") {
 		t.Errorf("thanks: %s", rec.Body.String())
 	}
 	got, _ := st.ByCode(ctx, p.Code)

@@ -20,9 +20,9 @@
 	<fieldset>
 		<legend>Party</legend>
 		<div class="fields">
-			<label>Name <span class="detail">guests see it when they search</span><input name="name" value="{{.H.Name}}" required autocomplete="off" placeholder="Smith family"></label>
+			<label><span class="label">Name <span class="detail">guests see it when they search</span></span><input name="name" value="{{.H.Name}}" required autocomplete="off" placeholder="Smith family"></label>
 			<label>Envelope line<input name="addressed_to" value="{{.H.AddressedTo}}" autocomplete="off" placeholder="Mr. and Mrs. John Smith"></label>
-			<label>Seats <span class="detail">blank for open</span><input name="seats" value="{{.Seats}}" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
+			<label><span class="label">Seats <span class="detail">blank for open</span></span><input name="seats" value="{{.Seats}}" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label>
 			<label>Side
 				<select name="side">
 					<option value="">—</option>
@@ -30,7 +30,7 @@
 					<option value="both"{{if eq .H.Side "both"}} selected{{end}}>Both</option>
 				</select>
 			</label>
-			<label class="wide">Groups <span class="detail">separate with commas</span><input name="groups" value="{{.Groups}}" autocomplete="off" placeholder="college, family"></label>
+			<label class="wide"><span class="label">Groups <span class="detail">separate with commas</span></span><input name="groups" value="{{.Groups}}" autocomplete="off" placeholder="college, family"></label>
 		</div>
 	</fieldset>
 
@@ -38,7 +38,7 @@
 		<legend>Guests</legend>
 		<input type="hidden" name="guest_rows" value="{{len .FormGuests}}">
 		<table class="guest-rows">
-			<thead><tr><th>Name</th><th>Child</th><th>Reply</th><th>Meal</th><th>Dietary needs</th><th>Remove</th></tr></thead>
+			<thead><tr><th>Name</th><th>Child</th><th>Reply</th><th>Meal</th><th>Dietary restrictions</th><th>Remove</th></tr></thead>
 			<tbody>
 			{{range $i, $g := .FormGuests}}
 			<tr>
@@ -52,7 +52,7 @@
 					</select>
 				</td>
 				<td><input name="g{{$i}}.meal" value="{{$g.Meal}}" aria-label="Meal" placeholder="Meal" autocomplete="off"></td>
-				<td><input name="g{{$i}}.dietary" value="{{$g.Dietary}}" aria-label="Dietary needs" placeholder="Dietary needs" autocomplete="off"></td>
+				<td><input name="g{{$i}}.dietary" value="{{$g.Dietary}}" aria-label="Dietary restrictions" placeholder="Dietary restrictions" autocomplete="off"></td>
 				<td>{{if $g.ID}}<label class="check"><input type="checkbox" name="g{{$i}}.remove" value="yes"><span>Remove</span></label>{{end}}</td>
 			</tr>
 			{{end}}
@@ -64,8 +64,8 @@
 	<fieldset>
 		<legend>Contact</legend>
 		<div class="fields">
-			<label>Emails <span class="detail">one per line; all get confirmations</span><textarea name="emails" rows="2" autocomplete="off">{{.Emails}}</textarea></label>
-			<label>Phones <span class="detail">one per line</span><textarea name="phones" rows="2" autocomplete="off">{{.Phones}}</textarea></label>
+			<label><span class="label">Emails <span class="detail">one per line; all get confirmations</span></span><textarea name="emails" rows="2" autocomplete="off">{{.Emails}}</textarea></label>
+			<label><span class="label">Phones <span class="detail">one per line</span></span><textarea name="phones" rows="2" autocomplete="off">{{.Phones}}</textarea></label>
 		</div>
 	</fieldset>
 

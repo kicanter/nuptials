@@ -33,7 +33,6 @@ type rsvpData struct {
 	H        store.Party
 	Named    []guestView // guests you named
 	Extra    []guestView // plus-ones they've named, then blank rows for open seats
-	Visible  int         // extra rows shown before "Add another"
 	Meals    []string
 	Emails   string
 	Message  string
@@ -253,11 +252,9 @@ func (s *Site) addBlanks(d *rsvpData) {
 	if d.H.Seats == nil {
 		open = min(open, 6) // more than that: save, and the form offers more
 	}
-	filled := len(d.Extra)
 	for range max(open, 0) {
 		d.Extra = append(d.Extra, guestView{})
 	}
-	d.Visible = max(filled, min(len(d.Extra), filled+1))
 }
 
 func (s *Site) rsvpSave(w http.ResponseWriter, r *http.Request) {

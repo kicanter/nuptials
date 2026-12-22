@@ -159,7 +159,7 @@ body { position: relative; isolation: isolate; }
 .nav-links { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; font-variant-caps: all-small-caps; letter-spacing: .18em; }
 .nav-links a:hover, .nav-links a:focus-visible { color: var(--muted); }
 /* RSVP stands apart from the section links: same type and color, outlined in
-   the page buttons' soft oval and filled on hover. Lighter than the page's
+   the page buttons' round-ended oval and filled on hover. Lighter than the page's
    RSVP button on purpose. */
 .nav .nav-rsvp {
     /* A little taller than the word, which sits centered; the ends' curve is
@@ -168,11 +168,11 @@ body { position: relative; isolation: isolate; }
     align-items: center;
     box-sizing: border-box;
     height: 1.875rem;
-    /* Small capitals have no ascenders, so centring the line box leaves them
+    /* Small capitals have no ascenders, so centering the line box leaves them
        low; the extra bottom padding lifts them onto the centerline. */
     padding: 0 calc(.9em - .18em) .2em .9em;
     border: 1px solid var(--accent);
-    border-radius: .94rem / 50%;
+    border-radius: 100vmax;
     transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .nav .nav-rsvp:hover, .nav .nav-rsvp:focus-visible {
@@ -265,7 +265,7 @@ body { position: relative; isolation: isolate; }
         display: inline-flex;
         height: 2.1em;
         padding: 0 calc(1em - .18em) .2em 1em;
-        border-radius: 1.05em / 50%;
+        border-radius: 100vmax;
     }
     /* The switches float in the bottom corner, reachable anywhere on the page,
        at a comfortable touch size. */
@@ -384,15 +384,17 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     margin: 4rem 0;
 }
 
-/* buttons: the header RSVP, larger. An accent outline in the soft oval, the
+/* buttons: the header RSVP, larger. An accent outline with round ends, the
    same type as the nav links, filled with the accent on hover. The words stay
    ink: pink text on the light paper would be too faint to read. */
 .button {
     display: inline-block;
     padding: .6rem 2.4rem .7rem;
     border: 1px solid var(--accent);
-    /* A soft oval: elliptical ends, rounder than a rectangle but not a pill. */
-    border-radius: 1.4rem / 50%;
+    /* Round ends, whatever the height, so every oval control on the site
+       curves the same (100vmax caps at half the height). */
+    border-radius: 100vmax;
+    white-space: nowrap;
     background: transparent;
     color: var(--ink);
     font: inherit;
@@ -497,7 +499,7 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
     font: inherit;
     padding: .6rem 1.1rem;
     border: 1px solid var(--line);
-    border-radius: 1.4rem / 50%;
+    border-radius: 100vmax;
     background: transparent;
     color: var(--ink);
     transition: border-color var(--quick) var(--ease);
@@ -514,10 +516,10 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
    input's soft outline. */
 .rsvp { text-align: center; }
 .rsvp form { margin: 2rem auto 0; max-width: 30rem; }
-.rsvp label:not(.field):not(:has(input[type=radio])) { display: block; margin-bottom: .6rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
+.rsvp-search > label, .rsvp-code-form > label { display: block; margin-bottom: .6rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
 .rsvp input:not([type=radio]), .rsvp select, .rsvp textarea {
     box-sizing: border-box; width: 100%; font: inherit; padding: .6rem 1.1rem; color: var(--ink);
-    background: color-mix(in oklab, var(--paper) 70%, transparent); border: 1px solid var(--line); border-radius: 1.4rem / 50%;
+    background: color-mix(in oklab, var(--paper) 70%, transparent); border: 1px solid var(--line); border-radius: 100vmax;
     transition: border-color var(--quick) var(--ease);
 }
 .rsvp textarea { border-radius: .9rem; resize: vertical; }
@@ -542,29 +544,81 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp-error p, .rsvp-error ul { margin: 0; }
 .rsvp-error ul { padding-left: 1.2rem; }
 
-.rsvp-form { text-align: left; }
-.rsvp-form > fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.rsvp-form fieldset.guest { margin: 0 0 1.5rem; padding: 1.25rem 1.4rem 1.4rem; border: 1px solid var(--line); border-radius: 1rem; }
-.rsvp-form legend { padding: 0 .4rem; font-family: var(--display); font-size: 1.35rem; }
-/* The two answers side by side, one width; stacked on narrow phones. */
-.rsvp-form .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .4rem 0 1rem; }
-@media (max-width: 36rem) { .rsvp-form .choices { grid-template-columns: 1fr; } }
-.rsvp-form .choices label { position: relative; cursor: pointer; }
-.rsvp-form .choices input { position: absolute; opacity: 0; }
-.rsvp-form .choices span {
-    display: block; padding: .45rem .6rem .55rem; border: 1px solid var(--line); border-radius: 1.4rem / 50%;
-    text-align: center; font-variant-caps: all-small-caps; letter-spacing: .12em;
-    transition: background-color var(--quick) var(--ease), border-color var(--quick) var(--ease);
+/* The reply form: one card, like the reply card in the envelope. Guests are
+   rows divided by hairlines, each name beside an accept/decline toggle;
+   fields are underlined, as if written on the card. */
+.rsvp-card {
+    box-sizing: border-box; max-width: 38rem; margin: 0 auto; padding: clamp(1.75rem, 6vw, 3.25rem);
+    background: color-mix(in oklab, var(--paper) 82%, transparent); border: 1px solid var(--line); border-radius: .75rem;
+    box-shadow: 0 1.5rem 3rem -1.5rem light-dark(color-mix(in oklab, var(--choc) 22%, transparent), rgb(0 0 0 / .55));
+    text-align: left;
 }
-.rsvp-form .choices input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--choc-deep); }
-.rsvp-form .choices input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.rsvp-form .field { display: block; margin-top: .9rem; font-size: .95rem; color: var(--muted); }
-.rsvp-form .field input, .rsvp-form .field select, .rsvp-form .field textarea { margin-top: .35rem; }
-.rsvp-form .extra-row + .extra-row { margin-top: 1.25rem; padding-top: .25rem; border-top: 1px solid var(--line); }
-.rsvp-form .add-guest { margin-top: 1rem; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .2em; cursor: pointer; }
-.rsvp-submit { text-align: center; margin-top: 2rem; }
-.rsvp-form fieldset:disabled { opacity: .75; }
+.rsvp-head { text-align: center; margin-bottom: 2rem; }
+.rsvp-head h1 { margin-bottom: .4rem; }
+.rsvp-head .lede { margin: 0; }
+.rsvp-card .rsvp-error { margin: 0 0 1.5rem; }
+.rsvp-form { margin: 0; max-width: none; }
+.rsvp-body { border: 0; padding: 0; margin: 0; min-width: 0; }
+.rsvp-body:disabled { opacity: .7; }
+.rsvp-part { padding: 1.5rem 0 .5rem; border-top: 1px solid var(--line); }
+.rsvp-label { margin: 0 0 .25rem; font-family: var(--text); font-size: .95rem; font-weight: 400; font-variant-caps: all-small-caps; letter-spacing: .16em; color: var(--muted); text-align: center; }
+.rsvp-note, .rsvp-hint { margin: .25rem 0 0; font-size: .95rem; color: var(--muted); }
+.rsvp-note { text-align: center; margin-bottom: .5rem; }
+
+.rsvp-guest { padding: 1rem 0 1.1rem; }
+.rsvp-guest + .rsvp-guest { border-top: 1px dotted var(--line); }
+.rsvp-guest-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; }
+.rsvp-name { font-family: var(--display); font-size: 1.45rem; line-height: 1.2; }
+
+/* Accept / decline: a two-way switch, not a button. Both halves one size;
+   the chosen one fills (accent for yes, a quiet ink wash for no). Square-ish
+   corners and the display italic set it apart from the round-ended buttons. */
+.rsvp-toggle { flex: 0 1 19rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; gap: 3px;
+    border: 1px solid var(--line); border-radius: .6rem; background: color-mix(in oklab, var(--paper) 60%, transparent); }
+.rsvp-toggle label { position: relative; display: block; margin: 0; cursor: pointer; }
+.rsvp-toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.rsvp-toggle span {
+    display: flex; align-items: center; justify-content: center; height: 2.5rem; padding: 0 .5rem; border-radius: .4rem;
+    font-family: var(--display); font-style: italic; font-size: 1.1rem; line-height: 1; white-space: nowrap; color: var(--muted);
+    transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
+}
+.rsvp-toggle label:hover span { color: var(--ink); }
+.rsvp-toggle input:checked + span { color: var(--ink); background: color-mix(in oklab, var(--ink) 10%, transparent); }
+.rsvp-toggle input[value=yes]:checked + span { background: var(--accent); color: var(--choc-deep); }
+.rsvp-toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Fields: a small-caps label over an underline. */
+.rsvp-field { display: block; margin-top: 1rem; }
+.rsvp-field > span { display: block; font-size: .85rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
+.rsvp-field em { font-style: normal; letter-spacing: .06em; }
+.rsvp-card .rsvp-field input, .rsvp-card .rsvp-field select {
+    width: 100%; box-sizing: border-box; padding: .4rem 0 .45rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    background: transparent; font: inherit; color: var(--ink);
+}
+.rsvp-card .rsvp-field textarea {
+    width: 100%; box-sizing: border-box; margin-top: .4rem; padding: .6rem .8rem; min-height: calc(1lh + 1.2rem + 2px);
+    border: 1px solid var(--line); border-radius: .5rem; background: transparent; font: inherit; color: var(--ink); resize: vertical;
+}
+.rsvp-card .rsvp-field input:focus, .rsvp-card .rsvp-field select:focus { border-bottom-color: var(--accent); outline: none; }
+.rsvp-card .rsvp-field textarea:focus { border-color: var(--accent); outline: none; }
+.rsvp-card .rsvp-field input::placeholder { color: color-mix(in oklab, var(--muted) 70%, transparent); }
+
+.rsvp-pair { display: flex; align-items: end; gap: 1rem; }
+.rsvp-pair .rsvp-field { flex: 1; }
+.rsvp-remove, .rsvp-add { padding: .3rem 0; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .25em; }
+.rsvp-remove:hover, .rsvp-add:hover { color: var(--ink); text-decoration-color: var(--accent); }
+.rsvp-add { display: block; margin: .75rem auto 0; text-decoration: none; padding: .45rem 1.1rem; border: 1px dashed var(--line); border-radius: .5rem; }
+.rsvp-add:hover { border-color: var(--accent); }
+.rsvp-add span { color: var(--accent); }
+
+.rsvp-submit { padding-top: 1.75rem; border-top: 1px solid var(--line); text-align: center; }
+.rsvp-submit .rsvp-hint { margin-top: .9rem; }
+@media (max-width: 36rem) {
+    .rsvp-toggle { flex-basis: 100%; }
+    .rsvp-toggle span { font-size: 1rem; padding: 0 .25rem; }
+    .rsvp-card { padding: 1.75rem 1.25rem 2rem; }
+}
 @media (max-width: 45.99rem) {
     .rsvp .row { flex-direction: column; align-items: stretch; }
-    .rsvp-form fieldset.guest { padding: 1rem 1rem 1.2rem; }
 }
