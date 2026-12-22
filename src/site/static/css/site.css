@@ -47,7 +47,7 @@
 
 /* Always keep room for the scrollbar, so short pages (the 404, the splash)
    center on the same line as long ones and nothing shifts between them. */
-html { scroll-behavior: smooth; scroll-padding-top: 1rem; scrollbar-gutter: stable; }
+html { scroll-behavior: smooth; scroll-padding-top: 5.5rem; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 html[data-motion="off"] { scroll-behavior: auto; }
 
@@ -147,14 +147,35 @@ body { position: relative; isolation: isolate; }
 }
 
 /* nav */
+/* Sticky, so RSVP is always a tap away. Full width, with the content held to
+   64rem by the padding. The frosted backing is a pseudo-element: a
+   backdrop-filter on the nav itself would re-anchor the phone switches
+   (position: fixed) to the bar. */
 .nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .5rem 1.5rem;
-    max-width: 64rem;
-    margin: 0 auto;
-    padding: 1.25rem 1.5rem;
+    padding: 1.25rem max(1.5rem, 50% - 32rem + 1.5rem);
+}
+.nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: color-mix(in oklab, var(--paper) 78%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(1.1);
+    backdrop-filter: blur(12px) saturate(1.1);
+    border-bottom: 1px solid var(--line);
+}
+/* At the very top the bar melts into the page; it firms up as you scroll. */
+@supports (animation-timeline: scroll()) {
+    .nav::before { animation: nav-firm linear both; animation-timeline: scroll(root); animation-range: 0 4rem; }
+    @keyframes nav-firm { from { opacity: 0; } to { opacity: 1; } }
 }
 .nav a { text-decoration: none; }
 .nav-home { font-family: var(--display); font-style: italic; font-size: 1.4rem; margin-right: auto; }
@@ -466,7 +487,6 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
     :root:not([data-motion="on"]) .faq details::details-content { transition-property: opacity, content-visibility; }
 }
 
-.section-rsvp { padding-bottom: 5rem; }
 .card { margin-top: 2rem; padding: 2rem; background: var(--tint); border-radius: .5rem; }
 
 .footer { text-align: center; padding: 3rem 1.5rem 4rem; color: var(--muted); border-top: 1px solid var(--line); max-width: 64rem; margin: 0 auto; }
