@@ -110,15 +110,12 @@ code { font-size: .85em; letter-spacing: .08em; }
 .button.primary:hover, .button.primary:focus-visible { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .button:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
 
-/* Import: its own panel, two numbered steps. */
+/* Import: its own panel; Preview stays grayed out until a file is chosen. */
 .import { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem;
     margin: 0 0 2rem; padding: 1.1rem 1.4rem; border: 1px dashed color-mix(in oklab, var(--ink) 30%, var(--line)); border-radius: .6rem; }
 .import h2 { margin: 0 0 .2rem; font-size: 1.25rem; }
 .import p { margin: 0; }
 .steps { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin: 0; padding: 0; list-style: none; }
-.steps li { display: flex; align-items: center; gap: .6rem; }
-.step { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid var(--line);
-    font-size: .85rem; font-variant-numeric: lining-nums; color: var(--muted); }
 .import input[type=file] { font: inherit; font-size: .9rem; max-width: 17rem; color: var(--muted); }
 .import input[type=file]::file-selector-button {
     margin-right: .75rem; padding: .4rem 1.1rem .5rem; font: inherit; color: var(--ink); cursor: pointer;

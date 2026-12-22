@@ -17,12 +17,12 @@
 		<h2>Import from the sheet</h2>
 		<p class="detail">In Google Sheets: File → Download → CSV. You'll see a preview before anything changes.</p>
 	</div>
-	<ol class="steps">
-		<li><span class="step" aria-hidden="true">1</span><input type="file" name="csv" accept=".csv,text/csv" required aria-label="Choose the sheet (CSV)"></li>
-		<li><span class="step" aria-hidden="true">2</span><button class="button primary" type="submit">Preview import</button></li>
-	</ol>
+	<div class="steps">
+		<input type="file" name="csv" accept=".csv,text/csv" required aria-label="Choose the sheet (CSV)">
+		<button class="button primary" type="submit">Preview import</button>
+	</div>
 	<script>
-	// Step 2 waits for step 1.
+	// Preview waits for a file.
 	{ const f = document.currentScript.closest("form"), file = f.querySelector("input[type=file]"), go = f.querySelector("button");
 	  const sync = () => { go.disabled = !file.files.length; }; file.addEventListener("change", sync); sync(); }
 	</script>
