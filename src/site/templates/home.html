@@ -2,10 +2,11 @@
 <header class="hero">
 	<p class="eyebrow">Join us to celebrate</p>
 	<h1 class="names">{{index .W.Couple 0}} <span class="amp">&amp;</span> {{index .W.Couple 1}}</h1>
-	<p class="hero-meta">
-		{{with date .W.Date}}{{.}}{{else}}Date to come{{end}}
-		<span class="dot" aria-hidden="true">·</span>
-		{{with .W.Place}}{{.}}{{else}}Place to come{{end}}
+	{{/* Date and place share a line, split by a dot, unless they'd crowd it:
+	     phones always stack them, and so does a place too long to fit. */}}
+	{{$when := or (date .W.Date) "Date to come"}}{{$where := or .W.Place "Place to come"}}
+	<p class="hero-meta{{if gt (len (print $when $where)) 50}} stacked{{end}}">
+		<span>{{$when}}</span> <span class="dot" aria-hidden="true">·</span> <span>{{$where}}</span>
 	</p>
 	{{if not .W.Date.IsZero}}{{with countdown .W.Date}}
 	<p class="countdown" data-until="{{iso $.W.Date}}" data-tz="{{$.W.Date.Location}}">{{.}}</p>

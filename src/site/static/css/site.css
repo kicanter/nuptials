@@ -382,6 +382,13 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
     margin: 0 0 1.25rem;
 }
 .hero-meta { font-variant-caps: all-small-caps; letter-spacing: .2em; font-size: 1.15rem; }
+.hero-meta > span:not(.dot) { white-space: nowrap; }
+.hero-meta.stacked > span:not(.dot) { display: block; }
+.hero-meta.stacked .dot { display: none; }
+@media (max-width: 45.99rem) {
+    .hero-meta > span:not(.dot) { display: block; }
+    .hero-meta .dot { display: none; }
+}
 /* The countdown under the date: quieter, in the script face. */
 .countdown { margin: -.4rem 0 0; font-family: var(--display); font-style: italic; font-size: 1.3rem; color: var(--muted); }
 .dot { color: var(--accent); padding: 0 .4em; }
