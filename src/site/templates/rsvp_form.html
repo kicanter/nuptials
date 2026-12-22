@@ -18,6 +18,7 @@
 
 	<form class="rsvp-form" method="post" action="/rsvp/{{$d.H.Code}}">
 	<fieldset class="rsvp-body"{{if $d.Closed}} disabled{{end}}>
+		{{template "divider"}}
 		<section class="rsvp-part">
 			<h2 class="rsvp-label">{{if gt (len $d.Named) 1}}Will you be joining us?{{else}}Will you join us?{{end}}</h2>
 			{{range $d.Named}}
@@ -39,6 +40,7 @@
 		</section>
 
 		{{with $d.Extra}}
+		{{template "divider"}}
 		<section class="rsvp-part rsvp-extra">
 			<h2 class="rsvp-label">{{if $d.H.Seats}}Bringing a guest?{{else}}Anyone else coming?{{end}}</h2>
 			<p class="rsvp-note">{{if $d.H.Seats}}Your invitation includes {{words (len .)}} more {{if eq (len .) 1}}seat{{else}}seats{{end}}.{{else}}Add anyone else in your party who's coming.{{end}}</p>
@@ -58,6 +60,7 @@
 		</section>
 		{{end}}
 
+		{{template "divider"}}
 		<section class="rsvp-part">
 			<h2 class="rsvp-label">Staying in touch</h2>
 			<div class="rsvp-emails" data-max="5" role="group" aria-labelledby="email-label">
@@ -74,6 +77,7 @@
 		</section>
 
 		{{if not $d.Closed}}
+		{{template "divider"}}
 		<div class="rsvp-submit">
 			<button class="button" type="submit">Send reply</button>
 			<p class="rsvp-hint">You can change it later from this page{{with date .W.RSVPBy}}, until {{.}}{{end}}.</p>

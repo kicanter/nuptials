@@ -563,7 +563,9 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp .rsvp-form { margin: 0; max-width: none; }
 .rsvp-body { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rsvp-body:disabled { opacity: .7; }
-.rsvp-part { padding: 1.5rem 0 .5rem; border-top: 1px solid var(--line); }
+.rsvp-part { padding: 1.5rem 0 .5rem; }
+.rsvp-card .divider { margin: 0; }
+.rsvp-card .divider .quatrefoil { width: .7rem; height: .7rem; }
 .rsvp-extra { padding-bottom: 1.5rem; }
 .rsvp-label { margin: 0 0 .25rem; font-family: var(--text); font-size: .95rem; font-weight: 400; font-variant-caps: all-small-caps; letter-spacing: .16em; color: var(--muted); text-align: center; }
 .rsvp-note, .rsvp-hint { margin: .25rem 0 0; font-size: .95rem; color: var(--muted); }
@@ -628,7 +630,7 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .email-row .rsvp-field { margin-top: 0; }
 .email-row + .email-row .rsvp-field { margin-top: .35rem; }
 
-.rsvp-submit { padding-top: 1.75rem; border-top: 1px solid var(--line); text-align: center; }
+.rsvp-submit { padding-top: 1.75rem; text-align: center; }
 .rsvp-submit .rsvp-hint { margin-top: .9rem; }
 @media (max-width: 36rem) {
     .rsvp-toggle { flex-basis: 100%; }
