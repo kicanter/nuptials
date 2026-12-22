@@ -64,14 +64,14 @@
 		<section class="rsvp-part">
 			<h2 class="rsvp-label">Staying in touch</h2>
 			<div class="rsvp-emails" data-max="5" role="group" aria-labelledby="email-label">
-				<span class="rsvp-field-label" id="email-label">Email</span>
+				<p class="rsvp-field-head"><span class="rsvp-field-label" id="email-label">Email</span> <span class="rsvp-field-note" id="email-note">for your confirmation and any updates</span></p>
 				{{range $i, $e := $d.Emails}}
 				<div class="rsvp-pair email-row">
-					<label class="rsvp-field"><input type="email" name="email" value="{{$e}}" aria-labelledby="email-label"{{if not $i}} autocomplete="email"{{end}} placeholder="you@example.com"></label>
+					<label class="rsvp-field"><input type="email" name="email" value="{{$e}}" aria-labelledby="email-label" aria-describedby="email-note"{{if not $i}} autocomplete="email"{{end}} placeholder="you@example.com"></label>
 					<button type="button" class="rsvp-remove" hidden aria-label="Remove this email">Remove</button>
 				</div>
 				{{end}}
-				<p class="rsvp-hint">For your confirmation and any updates. <button type="button" class="rsvp-more" hidden><span aria-hidden="true">+</span> Add another email</button></p>
+				<p class="rsvp-more-row"><button type="button" class="rsvp-more" hidden><span aria-hidden="true">+</span> Add another email</button></p>
 			</div>
 			<label class="rsvp-field"><span>A note for us <em>(optional)</em></span><textarea name="message" rows="3" maxlength="2000">{{$d.Message}}</textarea></label>
 		</section>

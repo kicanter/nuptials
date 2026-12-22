@@ -618,16 +618,21 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 
 .rsvp-pair { display: flex; align-items: end; gap: 1rem; }
 .rsvp-pair .rsvp-field { flex: 1; }
-.rsvp-remove, .rsvp-add { padding: .3rem 0; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer;
-    text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .25em; }
-.rsvp-remove:hover, .rsvp-add:hover { color: var(--ink); text-decoration-color: var(--accent); }
+/* Small text buttons: muted until hovered, easing like the round buttons. */
+.rsvp-remove, .rsvp-add, .rsvp-more { padding: .3rem 0; border: 0; background: none; font: inherit; color: var(--muted); cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: .25em;
+    transition: color var(--quick) var(--ease), text-decoration-color var(--quick) var(--ease), border-color var(--quick) var(--ease); }
+.rsvp-remove:hover, .rsvp-add:hover, .rsvp-more:hover,
+.rsvp-remove:focus-visible, .rsvp-add:focus-visible, .rsvp-more:focus-visible { color: var(--ink); text-decoration-color: var(--accent); }
 .rsvp-add { display: block; margin: .75rem auto 0; text-decoration: none; padding: .45rem 1.1rem; border: 1px dashed var(--line); border-radius: .5rem; }
 .rsvp-add:hover { border-color: var(--accent); }
 .rsvp-add span { color: var(--accent); }
-.rsvp-more { padding: 0; margin-left: .35rem; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer;
-    text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+.rsvp-more { text-decoration: none; }
 .rsvp-more span { color: var(--accent); }
-.rsvp-field-label { margin-top: 1rem; }
+.rsvp-more-row { margin: .35rem 0 0; }
+.rsvp-field-head { margin: 1rem 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; }
+.rsvp-field-head .rsvp-field-label { margin: 0; }
+.rsvp-field-note { font-size: .9rem; font-style: italic; color: var(--muted); }
 .email-row .rsvp-field { margin-top: 0; }
 .email-row + .email-row .rsvp-field { margin-top: .35rem; }
 
