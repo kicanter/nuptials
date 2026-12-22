@@ -25,9 +25,10 @@
 				<div class="rsvp-guest-head">
 					<span class="rsvp-name" id="n{{.ID}}">{{.Name}}</span>
 					<div class="rsvp-toggle" role="radiogroup" aria-labelledby="n{{.ID}}">
-						<label><input type="radio" name="g{{.ID}}.attending" value="yes"{{if eq .Answer "yes"}} checked{{end}} required><span>Joyfully accepts</span></label>
+						<label><input type="radio" name="g{{.ID}}.attending" value="yes"{{if eq .Answer "yes"}} checked{{end}}><span>Joyfully accepts</span></label>
 						<label><input type="radio" name="g{{.ID}}.attending" value="no"{{if eq .Answer "no"}} checked{{end}}><span>Regretfully declines</span></label>
 					</div>
+					<p class="rsvp-missing" aria-live="polite">Please choose one for {{.Name}}.</p>
 				</div>
 				<div class="if-attending">
 					{{template "meal" (dict "Name" (printf "g%d.meal" .ID) "Value" .Meal "Meals" $d.Meals)}}

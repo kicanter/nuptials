@@ -66,10 +66,31 @@
 			const radios = g.querySelectorAll('input[type=radio]');
 			const more = g.querySelector(".if-attending");
 			if (!radios.length || !more) continue;
-			const sync = () => { more.hidden = g.querySelector('input[value=no]').checked; };
+			const sync = () => { more.hidden = g.querySelector('input[value=no]').checked; g.classList.remove("missing"); };
 			radios.forEach((r) => r.addEventListener("change", sync));
 			sync();
 		}
+		// Clicking the chosen answer again clears it, back to no answer.
+		for (const r of form.querySelectorAll(".rsvp-toggle input")) {
+			let was = false;
+			r.closest("label").addEventListener("pointerdown", () => { was = r.checked; });
+			r.addEventListener("keydown", (e) => { if (e.key === " ") was = r.checked; });
+			r.addEventListener("click", () => {
+				if (!was) return;
+				was = false;
+				r.checked = false;
+				r.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+		}
+		// Sending needs an answer for everyone; point at whoever is missing.
+		form.addEventListener("submit", (e) => {
+			const missing = [...form.querySelectorAll(".rsvp-toggle")].filter((t) => !t.querySelector("input:checked"));
+			if (!missing.length) return;
+			e.preventDefault();
+			for (const t of missing) t.closest(".rsvp-guest").classList.add("missing");
+			missing[0].scrollIntoView({ block: "center", behavior: "smooth" });
+			missing[0].querySelector("input").focus({ preventScroll: true });
+		});
 		// Plus-ones: blank rows wait behind "Add a guest"; Remove clears a row
 		// (a saved plus-one with no name is removed on save) and puts it back.
 		const add = form.querySelector(".rsvp-add");
