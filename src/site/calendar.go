@@ -77,33 +77,6 @@ func (w Wedding) GoogleCalendarURL() string {
 	return "https://calendar.google.com/calendar/render?" + q.Encode()
 }
 
-// OutlookCalendarURL opens Outlook on the web's new-event page, filled in.
-// Desktop Outlook takes the .ics instead. Empty until there's a date.
-func (w Wedding) OutlookCalendarURL() string {
-	if w.Date.IsZero() {
-		return ""
-	}
-	start, end, allDay := w.span()
-	q := url.Values{
-		"path":    {"/calendar/action/compose"},
-		"rru":     {"addevent"},
-		"subject": {w.calendarTitle()},
-		"body":    {w.calendarDetails()},
-	}
-	if allDay {
-		q.Set("allday", "true")
-		q.Set("startdt", start.Format("2006-01-02"))
-		q.Set("enddt", end.Format("2006-01-02"))
-	} else {
-		q.Set("startdt", start.UTC().Format(time.RFC3339))
-		q.Set("enddt", end.UTC().Format(time.RFC3339))
-	}
-	if loc := w.calendarLocation(); loc != "" {
-		q.Set("location", loc)
-	}
-	return "https://outlook.live.com/calendar/0/deeplink/compose?" + q.Encode()
-}
-
 // ICS is the event as an iCalendar file (RFC 5545). Times are in UTC, so no
 // time zone block is needed.
 func (w Wedding) ICS(now time.Time) []byte {

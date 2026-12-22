@@ -61,7 +61,7 @@ func TestCalendarRoute(t *testing.T) {
 	}
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
-	if !strings.Contains(rec.Body.String(), `href="/calendar.ics"`) || !strings.Contains(rec.Body.String(), "calendar.google.com") || !strings.Contains(rec.Body.String(), "outlook.live.com") {
+	if !strings.Contains(rec.Body.String(), `href="/calendar.ics"`) || !strings.Contains(rec.Body.String(), "calendar.google.com") {
 		t.Error("home page has no add-to-calendar links")
 	}
 }
