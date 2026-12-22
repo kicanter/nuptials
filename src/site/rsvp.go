@@ -34,7 +34,7 @@ type rsvpData struct {
 	Named    []guestView // guests you named
 	Extra    []guestView // plus-ones they've named, then blank rows for open seats
 	Meals    []string
-	Emails   string
+	Emails   []string // at least one, so there is always a field
 	Message  string
 	Problems []string
 	Closed   bool // past the deadline: answers show, but can't change
@@ -232,7 +232,7 @@ func (s *Site) rsvpForm(w http.ResponseWriter, r *http.Request) {
 			d.Named = append(d.Named, v)
 		}
 	}
-	d.Emails, d.Message = strings.Join(h.Emails, ", "), h.Message
+	d.Emails, d.Message = h.Emails, h.Message
 	s.addBlanks(&d)
 	s.rsvpPage(w, r, http.StatusOK, "rsvp_form", d)
 }
@@ -255,6 +255,21 @@ func (s *Site) addBlanks(d *rsvpData) {
 	for range max(open, 0) {
 		d.Extra = append(d.Extra, guestView{})
 	}
+	if len(d.Emails) == 0 {
+		d.Emails = []string{""}
+	}
+}
+
+// maxEmails caps the email fields a reply can add.
+const maxEmails = 5
+
+// emailList reads the email fields (a comma list in one still works).
+func emailList(fields []string) []string {
+	var out []string
+	for _, v := range fields {
+		out = append(out, store.SplitList(v)...)
+	}
+	return out[:min(len(out), maxEmails)]
 }
 
 func (s *Site) rsvpSave(w http.ResponseWriter, r *http.Request) {
@@ -272,7 +287,7 @@ func (s *Site) rsvpSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f := r.PostForm.Get
-	reply := store.Reply{Guests: map[int64]store.GuestReply{}, Emails: store.SplitList(f("emails")), Message: f("message"), Meals: Details.Meals}
+	reply := store.Reply{Guests: map[int64]store.GuestReply{}, Emails: emailList(r.PostForm["email"]), Message: f("message"), Meals: Details.Meals}
 	d := formData(h)
 	for _, g := range h.Guests {
 		if g.PlusOne {
@@ -297,7 +312,7 @@ func (s *Site) rsvpSave(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := s.store.SaveReply(r.Context(), h.Code, reply)
 	if e, bad := store.IsReply(err); bad {
-		d.Problems, d.Emails, d.Message = e.Problems, f("emails"), f("message")
+		d.Problems, d.Emails, d.Message = e.Problems, reply.Emails, f("message")
 		s.addBlanks(&d)
 		s.rsvpPage(w, r, http.StatusUnprocessableEntity, "rsvp_form", d)
 		return

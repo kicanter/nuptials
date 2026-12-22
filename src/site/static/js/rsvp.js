@@ -95,5 +95,25 @@
 			});
 			sync();
 		}
+
+		// Emails: one field, and a small button for each more.
+		const box = form.querySelector(".rsvp-emails"), more = box && box.querySelector(".rsvp-more");
+		if (more) {
+			const max = Number(box.dataset.max) || 5, hint = more.closest("p");
+			const rows = () => [...box.querySelectorAll(".email-row")];
+			const sync = () => {
+				const all = rows();
+				all.forEach((r, i) => { r.querySelector(".rsvp-remove").hidden = all.length === 1; r.querySelector("span").textContent = i ? "Another email" : "Email"; });
+				more.hidden = all.length >= max;
+			};
+			const wire = (row) => row.querySelector(".rsvp-remove").addEventListener("click", () => { row.remove(); sync(); more.hidden || more.focus(); });
+			rows().forEach(wire);
+			more.addEventListener("click", () => {
+				const row = rows()[0].cloneNode(true), input = row.querySelector("input");
+				input.value = ""; input.removeAttribute("autocomplete");
+				hint.before(row); wire(row); sync(); input.focus();
+			});
+			sync();
+		}
 	}
 })();

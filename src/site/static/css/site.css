@@ -548,7 +548,9 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
    rows divided by hairlines, each name beside an accept/decline toggle;
    fields are underlined, as if written on the card. */
 .rsvp-card {
-    box-sizing: border-box; max-width: 38rem; margin: 0 auto; padding: clamp(1.75rem, 6vw, 3.25rem);
+    box-sizing: border-box; margin: 0;
+    /* Wider than the page column on big screens: centered on the viewport. */
+    width: min(46rem, 100vw - 3rem); position: relative; left: 50%; translate: -50%; padding: clamp(1.75rem, 6vw, 3.25rem);
     background: color-mix(in oklab, var(--paper) 82%, transparent); border: 1px solid var(--line); border-radius: .75rem;
     box-shadow: 0 1.5rem 3rem -1.5rem light-dark(color-mix(in oklab, var(--choc) 22%, transparent), rgb(0 0 0 / .55));
     text-align: left;
@@ -557,7 +559,7 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp-head h1 { margin-bottom: .4rem; }
 .rsvp-head .lede { margin: 0; }
 .rsvp-card .rsvp-error { margin: 0 0 1.5rem; }
-.rsvp-form { margin: 0; max-width: none; }
+.rsvp .rsvp-form { margin: 0; max-width: none; }
 .rsvp-body { border: 0; padding: 0; margin: 0; min-width: 0; }
 .rsvp-body:disabled { opacity: .7; }
 .rsvp-part { padding: 1.5rem 0 .5rem; border-top: 1px solid var(--line); }
@@ -611,6 +613,10 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp-add { display: block; margin: .75rem auto 0; text-decoration: none; padding: .45rem 1.1rem; border: 1px dashed var(--line); border-radius: .5rem; }
 .rsvp-add:hover { border-color: var(--accent); }
 .rsvp-add span { color: var(--accent); }
+.rsvp-more { padding: 0; margin-left: .35rem; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer;
+    text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+.rsvp-more span { color: var(--accent); }
+.email-row .rsvp-field { margin-top: .75rem; }
 
 .rsvp-submit { padding-top: 1.75rem; border-top: 1px solid var(--line); text-align: center; }
 .rsvp-submit .rsvp-hint { margin-top: .9rem; }

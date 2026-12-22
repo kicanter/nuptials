@@ -59,8 +59,15 @@
 
 		<section class="rsvp-part">
 			<h2 class="rsvp-label">Staying in touch</h2>
-			<label class="rsvp-field"><span>Email</span><input type="email" name="emails" value="{{$d.Emails}}" autocomplete="email" multiple placeholder="you@example.com"></label>
-			<p class="rsvp-hint">For your confirmation and any updates. Separate more than one with commas.</p>
+			<div class="rsvp-emails" data-max="5">
+				{{range $i, $e := $d.Emails}}
+				<div class="rsvp-pair email-row">
+					<label class="rsvp-field"><span>{{if $i}}Another email{{else}}Email{{end}}</span><input type="email" name="email" value="{{$e}}"{{if not $i}} autocomplete="email"{{end}} placeholder="you@example.com"></label>
+					<button type="button" class="rsvp-remove" hidden aria-label="Remove this email">Remove</button>
+				</div>
+				{{end}}
+				<p class="rsvp-hint">For your confirmation and any updates. <button type="button" class="rsvp-more" hidden><span aria-hidden="true">+</span> Add another email</button></p>
+			</div>
 			<label class="rsvp-field"><span>A note for us <em>(optional)</em></span><textarea name="message" rows="3" maxlength="2000">{{$d.Message}}</textarea></label>
 		</section>
 

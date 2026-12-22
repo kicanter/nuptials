@@ -153,7 +153,7 @@ func TestRSVP(t *testing.T) {
 	if rec := do("POST", form, url.Values{"extra_rows": {"1"}}); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "whether Alex Doe can come") {
 		t.Errorf("incomplete reply: %d", rec.Code)
 	}
-	rec = do("POST", form, url.Values{g + "attending": {"yes"}, g + "dietary": {"no nuts"}, "extra_rows": {"1"}, "x0.name": {"Pat Doe"}, "emails": {"alex@example.com"}})
+	rec = do("POST", form, url.Values{g + "attending": {"yes"}, g + "dietary": {"no nuts"}, "extra_rows": {"1"}, "x0.name": {"Pat Doe"}, "email": {"alex@example.com", " "}})
 	if rec.Header().Get("Location") != "/rsvp/"+p.Code+"/thanks" {
 		t.Fatalf("reply: %d %s", rec.Code, rec.Body.String())
 	}
