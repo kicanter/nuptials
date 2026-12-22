@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -111,10 +112,20 @@ func TestPartyForm(t *testing.T) {
 	if rec := serve(h, post("/guests", bad)); rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "seats is 1 but 2 guests") || !strings.Contains(rec.Body.String(), "Sam Doe") {
 		t.Fatalf("bad form: %d", rec.Code)
 	}
-	if rec := serve(h, post("/guests", form)); rec.Code != http.StatusSeeOther {
+	rec := serve(h, post("/guests", form))
+	if rec.Code != http.StatusSeeOther {
 		t.Fatalf("create: %d %s", rec.Code, rec.Body.String())
 	}
-	edit := get(h, "/guests/1")
+	loc, _ := url.QueryUnescape(rec.Header().Get("Location"))
+	m := regexp.MustCompile(`code ([A-Z0-9]{6})`).FindStringSubmatch(loc)
+	if m == nil {
+		t.Fatalf("no code in %q", loc)
+	}
+	page := "/guests/" + m[1]
+	if rec := get(h, "/guests"); !strings.Contains(rec.Body.String(), `href="`+page+`"`) {
+		t.Errorf("list doesn't link to %s", page)
+	}
+	edit := get(h, page)
 	if edit.Code != 200 || !strings.Contains(edit.Body.String(), `value="United States"`) || !strings.Contains(edit.Body.String(), "alex@example.com\nsam@example.com") {
 		t.Fatalf("edit form: %d\n%s", edit.Code, edit.Body.String())
 	}
@@ -123,7 +134,7 @@ func TestPartyForm(t *testing.T) {
 		"g0.id": {"1"}, "g0.name": {"Alex Doe"}, "g0.reply": {"yes"}, "g0.meal": {"Fish"},
 		"g1.id": {"2"}, "g1.name": {"Sam Doe"}, "g1.remove": {"yes"},
 		"g2.name": {"Pat Doe"}}
-	if rec := serve(h, post("/guests/1", upd)); rec.Code != http.StatusSeeOther {
+	if rec := serve(h, post(page, upd)); rec.Code != http.StatusSeeOther {
 		t.Fatalf("update: %d %s", rec.Code, rec.Body.String())
 	}
 	body := get(h, "/guests").Body.String()
@@ -131,11 +142,11 @@ func TestPartyForm(t *testing.T) {
 		t.Errorf("after update:\n%s", body)
 	}
 	// Deleting needs the box ticked.
-	if rec := serve(h, post("/guests/1/delete", nil)); !strings.Contains(rec.Header().Get("Location"), "error=") {
+	if rec := serve(h, post(page+"/delete", nil)); !strings.Contains(rec.Header().Get("Location"), "error=") {
 		t.Errorf("delete without confirm: %q", rec.Header().Get("Location"))
 	}
-	serve(h, post("/guests/1/delete", url.Values{"confirm": {"yes"}}))
-	if rec := get(h, "/guests/1"); rec.Code != http.StatusNotFound {
+	serve(h, post(page+"/delete", url.Values{"confirm": {"yes"}}))
+	if rec := get(h, page); rec.Code != http.StatusNotFound {
 		t.Errorf("after delete: %d", rec.Code)
 	}
 }

@@ -39,7 +39,7 @@
 	{{range .Parties}}
 	<tr>
 		<td>
-			<a class="row-link" href="/guests/{{.ID}}">{{.Name}}</a>
+			<a class="row-link" href="/guests/{{.Code}}">{{.Name}}</a>
 			{{with .AddressedTo}}<div class="detail">{{.}}</div>{{end}}
 			<div class="detail"><code>{{.Code}}</code>{{with .City}} · {{.}}{{end}}{{with .State}}, {{.}}{{end}}{{if and .Country (ne .Country "United States")}} · {{.Country}}{{end}}</div>
 		</td>

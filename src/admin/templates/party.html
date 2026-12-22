@@ -4,14 +4,14 @@
 {{with .Problems}}<div class="notice error" role="alert"><p>Not saved yet:</p><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 {{with .Warnings}}<div class="notice" role="status"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
 
-<form class="party" method="post" action="{{if .H.ID}}/guests/{{.H.ID}}{{else}}/guests{{end}}">
+<form class="party" method="post" action="{{if .H.ID}}/guests/{{.H.Code}}{{else}}/guests{{end}}">
 	{{if .H.Code}}
 	<div class="rsvp-code">
-		<img src="/guests/{{.H.ID}}/qr.svg" width="132" height="132" alt="QR code for {{.RSVPLink}}">
+		<img src="/guests/{{.H.Code}}/qr.svg" width="132" height="132" alt="QR code for {{.RSVPLink}}">
 		<div>
 			<p>Code <code>{{.H.Code}}</code></p>
 			<p class="detail">{{.RSVPLink}}</p>
-			<p class="detail"><a href="/guests/{{.H.ID}}/qr.svg?download">SVG</a> (print) · <a href="/guests/{{.H.ID}}/qr.png?download">PNG</a></p>
+			<p class="detail"><a href="/guests/{{.H.Code}}/qr.svg?download">SVG</a> (print) · <a href="/guests/{{.H.Code}}/qr.png?download">PNG</a></p>
 			{{with .H.Message}}<p class="detail">They wrote: “{{.}}”</p>{{end}}
 		</div>
 	</div>
@@ -100,7 +100,7 @@
 </form>
 
 {{if .H.ID}}
-<form class="danger" method="post" action="/guests/{{.H.ID}}/delete">
+<form class="danger" method="post" action="/guests/{{.H.Code}}/delete">
 	<h2 class="section-title">Delete</h2>
 	<label class="check"><input type="checkbox" name="confirm" value="yes" required><span>Delete {{.H.Name}} and its {{len .H.Guests}} {{plural (len .H.Guests) "guest" "guests"}}{{if .H.Replied}}, including their reply{{end}}. This can't be undone.</span></label>
 	<button class="button" type="submit">Delete party</button>

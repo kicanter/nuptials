@@ -102,13 +102,13 @@ func (a *Admin) routes() http.Handler {
 	}
 	mux.HandleFunc("GET /guests/new", a.newParty)
 	mux.HandleFunc("POST /guests", a.createParty)
-	mux.HandleFunc("GET /guests/{id}", a.editParty)
-	mux.HandleFunc("POST /guests/{id}", a.updateParty)
-	mux.HandleFunc("POST /guests/{id}/delete", a.deleteParty)
+	mux.HandleFunc("GET /guests/{code}", a.editParty)
+	mux.HandleFunc("POST /guests/{code}", a.updateParty)
+	mux.HandleFunc("POST /guests/{code}/delete", a.deleteParty)
 	mux.HandleFunc("POST /import", a.importPreview)
 	mux.HandleFunc("POST /import/apply", a.importApply)
-	mux.HandleFunc("GET /guests/{id}/qr.svg", a.qrCode("svg"))
-	mux.HandleFunc("GET /guests/{id}/qr.png", a.qrCode("png"))
+	mux.HandleFunc("GET /guests/{code}/qr.svg", a.qrCode("svg"))
+	mux.HandleFunc("GET /guests/{code}/qr.png", a.qrCode("png"))
 	mux.HandleFunc("GET /export/qr.zip", a.qrZip)
 	mux.HandleFunc("GET /export/parties.csv", a.export(func(w io.Writer, hs []store.Party) error {
 		return store.ExportSheet(w, hs, a.rsvpLink)
@@ -350,14 +350,9 @@ func (a *Admin) editParty(w http.ResponseWriter, r *http.Request) {
 	a.showForm(w, r, h, seats, nil, warnings)
 }
 
-// party loads the party named in the path, or answers 404.
+// party loads the party whose RSVP code is in the path, or answers 404.
 func (a *Admin) party(w http.ResponseWriter, r *http.Request) (store.Party, bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
-		return store.Party{}, false
-	}
-	h, err := a.store.Party(r.Context(), id)
+	h, err := a.store.ByCode(r.Context(), r.PathValue("code"))
 	if errors.Is(err, store.ErrNotFound) {
 		http.NotFound(w, r)
 		return h, false
@@ -409,7 +404,7 @@ func (a *Admin) deleteParty(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.FormValue("confirm") != "yes" {
-		http.Redirect(w, r, fmt.Sprintf("/guests/%d?", h.ID)+url.Values{"error": {"Tick the box to confirm deleting " + h.Name + "."}}.Encode(), http.StatusSeeOther)
+		http.Redirect(w, r, "/guests/"+h.Code+"?"+url.Values{"error": {"Tick the box to confirm deleting " + h.Name + "."}}.Encode(), http.StatusSeeOther)
 		return
 	}
 	if err := a.store.Delete(r.Context(), h.ID); err != nil {
