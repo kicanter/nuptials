@@ -172,9 +172,10 @@ body { position: relative; isolation: isolate; }
     backdrop-filter: blur(12px) saturate(1.1);
     border-bottom: 1px solid var(--line);
 }
-/* At the very top the bar melts into the page; it firms up as you scroll. */
+/* At the very top the bar melts into the page; it firms up as you scroll.
+   Hidden by default: on a page too short to scroll the timeline never starts. */
 @supports (animation-timeline: scroll()) {
-    .nav::before { animation: nav-firm linear both; animation-timeline: scroll(root); animation-range: 0 4rem; }
+    .nav::before { opacity: 0; animation: nav-firm linear both; animation-timeline: scroll(root); animation-range: 0 4rem; }
     @keyframes nav-firm { from { opacity: 0; } to { opacity: 1; } }
 }
 .nav a { text-decoration: none; }
@@ -383,6 +384,9 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 /* The countdown under the date: quieter, in the script face. */
 .countdown { margin: -.4rem 0 0; font-family: var(--display); font-style: italic; font-size: 1.3rem; color: var(--muted); }
 .dot { color: var(--accent); padding: 0 .4em; }
+.add-to-calendar { margin: .6rem 0 0; font-size: .95rem; color: var(--muted); }
+.add-to-calendar a { color: var(--ink); }
+.page .add-to-calendar { margin: 0 0 1.5rem; }
 .hero .photo { width: min(100%, 22rem); margin: 2.5rem auto; aspect-ratio: 4 / 5; }
 
 /* photos: placeholders until real ones go in */

@@ -44,7 +44,7 @@ td.num, th.num { text-align: right; font-variant-numeric: lining-nums tabular-nu
     border-bottom: 1px solid var(--line);
 }
 @supports (animation-timeline: scroll()) {
-    .admin-nav::before { animation: nav-firm linear both; animation-timeline: scroll(root); animation-range: 0 4rem; }
+    .admin-nav::before { opacity: 0; animation: nav-firm linear both; animation-timeline: scroll(root); animation-range: 0 4rem; }
 }
 .admin-nav-inner { max-width: 72rem; margin: 0 auto; padding: 1rem 1.5rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.75rem; }
 .admin-nav .brand { margin-right: auto; font-family: var(--display); font-style: italic; font-size: 1.3rem; text-decoration: none; }
