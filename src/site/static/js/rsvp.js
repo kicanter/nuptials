@@ -124,7 +124,7 @@
 			const rows = () => [...box.querySelectorAll(".email-row")];
 			const sync = () => {
 				const all = rows();
-				all.forEach((r, i) => { r.querySelector(".rsvp-remove").hidden = all.length === 1; r.querySelector("span").textContent = i ? "Another email" : "Email"; });
+				all.forEach((r) => { r.querySelector(".rsvp-remove").hidden = all.length === 1; });
 				more.hidden = all.length >= max;
 			};
 			const wire = (row) => row.querySelector(".rsvp-remove").addEventListener("click", () => { row.remove(); sync(); more.hidden || more.focus(); });

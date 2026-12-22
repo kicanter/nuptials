@@ -73,6 +73,8 @@ h2 { font-size: clamp(2.3rem, 6vw, 3.2rem); }
 h3 { font-size: 1.6rem; }
 p { margin: 0 0 1em; text-wrap: pretty; }
 
+/* hidden always hides, whatever display a class sets. */
+[hidden] { display: none !important; }
 a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px; }
 a {
     transition: color var(--quick) var(--ease), text-decoration-color var(--quick) var(--ease),
@@ -301,7 +303,6 @@ body { position: relative; isolation: isolate; }
 /* light/dark and motion switches. The icon shows the current state: moon in
    light mode, sun in dark; pause while moving, play while still. */
 .controls { display: inline-flex; gap: .5rem; }
-.controls[hidden] { display: none; }
 .toggle {
     display: inline-grid;
     place-items: center;
@@ -598,7 +599,7 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 
 /* Fields: a small-caps label over an underline. */
 .rsvp-field { display: block; margin-top: 1rem; }
-.rsvp-field > span { display: block; font-size: .85rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
+.rsvp-field-label, .rsvp-field > span { display: block; font-size: .85rem; font-variant-caps: all-small-caps; letter-spacing: .14em; color: var(--muted); }
 .rsvp-field em { font-style: normal; letter-spacing: .06em; }
 .rsvp-card .rsvp-field input, .rsvp-card .rsvp-field select {
     width: 100%; box-sizing: border-box; padding: .4rem 0 .45rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
@@ -623,7 +624,9 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp-more { padding: 0; margin-left: .35rem; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer;
     text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .25em; }
 .rsvp-more span { color: var(--accent); }
-.email-row .rsvp-field { margin-top: .75rem; }
+.rsvp-field-label { margin-top: 1rem; }
+.email-row .rsvp-field { margin-top: 0; }
+.email-row + .email-row .rsvp-field { margin-top: .35rem; }
 
 .rsvp-submit { padding-top: 1.75rem; border-top: 1px solid var(--line); text-align: center; }
 .rsvp-submit .rsvp-hint { margin-top: .9rem; }

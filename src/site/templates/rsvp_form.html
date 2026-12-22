@@ -60,10 +60,11 @@
 
 		<section class="rsvp-part">
 			<h2 class="rsvp-label">Staying in touch</h2>
-			<div class="rsvp-emails" data-max="5">
+			<div class="rsvp-emails" data-max="5" role="group" aria-labelledby="email-label">
+				<span class="rsvp-field-label" id="email-label">Email</span>
 				{{range $i, $e := $d.Emails}}
 				<div class="rsvp-pair email-row">
-					<label class="rsvp-field"><span>{{if $i}}Another email{{else}}Email{{end}}</span><input type="email" name="email" value="{{$e}}"{{if not $i}} autocomplete="email"{{end}} placeholder="you@example.com"></label>
+					<label class="rsvp-field"><input type="email" name="email" value="{{$e}}" aria-labelledby="email-label"{{if not $i}} autocomplete="email"{{end}} placeholder="you@example.com"></label>
 					<button type="button" class="rsvp-remove" hidden aria-label="Remove this email">Remove</button>
 				</div>
 				{{end}}
