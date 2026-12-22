@@ -244,7 +244,7 @@ body { position: relative; isolation: isolate; }
         cursor: pointer;
         transition: border-color var(--quick) var(--ease);
     }
-    .menu-button svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+    .menu-button svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
     .menu-button:hover, .menu-button:focus-visible, .menu-button:has(+ #menu:popover-open) { border-color: var(--accent); }
     /* The panel slides and fades both in and out: display and overlay
        transition discretely, so it stays on screen until the fade ends. */
@@ -349,6 +349,7 @@ body { position: relative; isolation: isolate; }
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+    stroke-linejoin: round;
     transition: opacity var(--quick) var(--ease), transform calc(var(--quick) * 1.5) var(--ease);
 }
 .icon-sun, .icon-play { opacity: 0; transform: rotate(-90deg) scale(.5); }
@@ -384,12 +385,17 @@ main { max-width: var(--measure); margin: 0 auto; padding: 0 1.5rem; }
 /* The countdown under the date: quieter, in the script face. */
 .countdown { margin: -.4rem 0 0; font-family: var(--display); font-style: italic; font-size: 1.3rem; color: var(--muted); }
 .dot { color: var(--accent); padding: 0 .4em; }
-/* Add to calendar: a small label, then the three calendars as round marks
-   that brighten on hover, like the switches. */
-.add-to-calendar { margin: 1.1rem 0 0; }
+/* Add to calendar: its own small panel. A label, then the three calendars as
+   round marks that brighten on hover, like the switches. */
+.add-to-calendar {
+    display: inline-flex; flex-direction: column; align-items: center;
+    margin: 1.25rem 0 0; padding: .85rem 1.5rem 1rem;
+    border: 1px solid var(--line); border-radius: .75rem;
+    background: color-mix(in oklab, var(--paper) 70%, transparent);
+}
 .page .add-to-calendar { margin: 0 0 2rem; }
 .atc-label { display: inline-flex; align-items: center; gap: .45rem; margin: 0; font-size: .85rem; font-variant-caps: all-small-caps; letter-spacing: .16em; color: var(--muted); }
-.atc-label svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+.atc-label svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .atc-links { display: flex; justify-content: center; gap: .75rem; margin: .6rem 0 0; padding: 0; list-style: none; }
 .atc-links a { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--line); border-radius: 50%; color: var(--muted);
     transition: color var(--quick) var(--ease), border-color var(--quick) var(--ease), background-color var(--quick) var(--ease); }
