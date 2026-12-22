@@ -582,6 +582,9 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
 .rsvp-toggle { flex: 0 1 19rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 3px; gap: 3px;
     border: 1px solid var(--line); border-radius: .6rem; background: color-mix(in oklab, var(--paper) 60%, transparent); }
 .rsvp-toggle label { position: relative; display: block; margin: 0; cursor: pointer; }
+/* A faint rule between the halves, until one is chosen and fills. */
+.rsvp-toggle label + label::before { content: ""; position: absolute; left: -2px; top: 28%; bottom: 28%; border-left: 1px solid var(--line); pointer-events: none; }
+.rsvp-toggle:has(input:checked) label + label::before { opacity: 0; }
 .rsvp-toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .rsvp-toggle span {
     display: flex; align-items: center; justify-content: center; height: 2.5rem; padding: 0 .5rem; border-radius: .4rem;
@@ -589,10 +592,8 @@ body:has(.page-center) main { flex: 1; display: flex; flex-direction: column; ju
     transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease);
 }
 .rsvp-toggle label:hover span { color: var(--ink); }
-.rsvp-toggle input:checked + span { color: var(--ink); background: color-mix(in oklab, var(--ink) 16%, transparent);
+.rsvp-toggle input:checked + span { color: var(--ink); background: color-mix(in oklab, var(--ink) 20%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 35%, transparent); }
-.rsvp-toggle input[value=no]:checked + span::before { content: "\2715"; margin-right: .45em; font-style: normal; font-size: .75em; }
-.rsvp-toggle input[value=yes]:checked + span::before { content: "\2713"; margin-right: .4em; font-style: normal; font-size: .85em; }
 .rsvp-toggle input[value=yes]:checked + span { background: var(--accent); color: var(--choc-deep); }
 .rsvp-toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
 .rsvp-missing { display: none; flex-basis: 100%; margin: 0; text-align: right; font-size: .9rem; color: light-dark(#a3473f, #f0a49b); }
