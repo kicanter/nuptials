@@ -10,7 +10,13 @@
 	if (!gl) return; // the CSS fallback stays
 
 	const vert = `attribute vec2 p; void main() { gl_Position = vec4(p, 0., 1.); }`;
-	const frag = `precision mediump float;
+	// highp: phones often run mediump as 16-bit floats, which collapses the
+	// sin-based hash to zero and stacks every firefly in one spot off screen.
+	const frag = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 res;
 uniform float t, night, scroll, amp; // amp: day strength for this screen width
 uniform vec3 paper, ink, accent;
@@ -28,8 +34,9 @@ float fbm(vec2 p) {
 }
 
 // Wandering particle i: position in screen units (height = 1), parallax by depth.
-vec2 wander(float i, float aspect, float depth) {
-	vec2 h = vec2(hash(vec2(i, 1.3)), hash(vec2(i, 7.1)));
+// lift > 1 gathers them toward the top of the screen.
+vec2 wander(float i, float aspect, float depth, float lift) {
+	vec2 h = vec2(hash(vec2(i, 1.3)), pow(hash(vec2(i, 7.1)), lift));
 	vec2 p = h * vec2(aspect, 1.);
 	p += .08 * vec2(sin(t * (.11 + .05 * h.x) + i), cos(t * (.09 + .04 * h.y) + i * 1.7));
 	p.y -= scroll * depth; // up as the page scrolls down, slower than the content
@@ -71,7 +78,7 @@ void main() {
 	// Far bokeh: big, faint, brighter at the rim, slow parallax.
 	for (int i = 0; i < 6; i++) {
 		float fi = float(i);
-		vec2 c = wander(fi + 40., aspect, .04);
+		vec2 c = wander(fi + 40., aspect, .04, 1.);
 		float r = .07 + .07 * hash(vec2(fi, 3.));
 		float dd = length(uv - c);
 		float disc = smoothstep(r, r * .8, dd) * (.8 + .2 * smoothstep(r * .4, r, dd));
@@ -84,7 +91,7 @@ void main() {
 	for (int i = 0; i < 28; i++) {
 		float fi = float(i);
 		float depth = .3 + .7 * hash(vec2(fi, 5.));
-		vec2 c = wander(fi, aspect, .08 + depth * .17);
+		vec2 c = wander(fi, aspect, .08 + depth * .17, 1.5);
 		float dd = length(uv - c);
 		float size = mix(.6, 1.4, depth);
 		float core = exp(-pow(dd / (.0035 * size), 2.));
