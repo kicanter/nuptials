@@ -58,7 +58,7 @@ var Details = Wedding{
 	Couple:  [2]string{"Kieran", "Larissa"},
 	Surname: "Canter",
 	URL:     "https://canter.wedding",
-	Date:    at(2028, time.June, 3, 0, 0), // target; the time of day isn't set yet
+	Date:    at(2028, time.June, 2, 0, 0), // target; the time of day isn't set yet
 	Venue: Venue{
 		Name:    "Venue to be announced",
 		Address: "",
