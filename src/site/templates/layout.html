@@ -88,6 +88,10 @@ syncThemeColor();
 
 {{define "quatrefoil"}}<svg class="quatrefoil" viewBox="-1.8 -1.8 3.6 3.6" aria-hidden="true"><g fill="currentColor" transform="rotate(45)"><circle cy="-.9" r=".9"/><circle cx=".9" r=".9"/><circle cy=".9" r=".9"/><circle cx="-.9" r=".9"/></g></svg>{{end}}
 
+{{/* Links to save the date: a Google Calendar add-event page, and an .ics file
+     that Apple Calendar, Outlook and the rest open. */}}
+{{define "add-to-calendar"}}{{with .W.GoogleCalendarURL}}<p class="add-to-calendar">Add to calendar: <a href="{{.}}" target="_blank" rel="noopener">Google</a> <span class="dot" aria-hidden="true">·</span> <a href="/calendar.ics" download>Apple, Outlook &amp; others</a></p>{{end}}{{end}}
+
 {{define "divider"}}<div class="divider" aria-hidden="true">{{template "quatrefoil"}}</div>{{end}}
 
 {{define "layout"}}<!doctype html>

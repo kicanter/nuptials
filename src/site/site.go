@@ -81,6 +81,7 @@ func (s *Site) Handler(gate Wrapper) http.Handler {
 	mux.Handle("GET /static/", files)
 
 	mux.HandleFunc("GET /{$}", s.page("home", http.StatusOK))
+	mux.HandleFunc("GET /calendar.ics", s.calendar)
 	s.rsvpRoutes(mux)
 	// The thank-you page without a reply behind it, to preview it (and its
 	// petals) in dev. Guests land on /rsvp/<code>/thanks.

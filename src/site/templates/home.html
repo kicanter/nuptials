@@ -11,6 +11,7 @@
 	<p class="countdown" data-until="{{iso $.W.Date}}" data-tz="{{$.W.Date.Location}}">{{.}}</p>
 	<script src="/static/js/countdown.js" defer></script>
 	{{end}}{{end}}
+	{{template "add-to-calendar" .}}
 	<figure class="photo photo-arch" aria-label="Photo of Kieran and Larissa (placeholder)"><span>Photo</span></figure>
 	<a class="button" href="/rsvp">RSVP{{with date .W.RSVPBy}} by {{.}}{{end}}</a>
 </header>

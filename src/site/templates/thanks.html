@@ -11,6 +11,7 @@
 	<h1>Thank you!</h1>
 	<p class="lede">{{if $d.H.Code}}We've got your reply: {{words $d.Attending}} {{if eq $d.Attending 1}}guest{{else}}guests{{end}} coming{{with $d.Declined}}, {{words .}} can't make it{{end}}. {{else}}We've got your reply. {{end}}We can't wait to celebrate with you.</p>
 	{{end}}
+	{{if or (not $d.H.Code) $d.Attending}}{{template "add-to-calendar" .}}{{end}}
 	<p>{{with $d.H.Code}}<a class="button" href="/rsvp/{{.}}">Change reply</a> {{end}}<a class="button" href="/">Back home</a></p>
 </section>
 {{if or (not $d.H.Code) $d.Attending}}<script src="/static/js/petals.js" defer></script>{{end}}
